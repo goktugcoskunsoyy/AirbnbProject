@@ -30,19 +30,22 @@ namespace AirbnbProject.Services.Concrete
             await _categoryCollection.DeleteOneAsync(x => x.CategoryId == id);
         }
 
-        public Task<List<ResultCategoryDto>> GetAllCategoriesAsync()
+        public async Task<List<ResultCategoryDto>> GetAllCategoriesAsync()
         {
-            throw new NotImplementedException();
+            var values = await _categoryCollection.Find(x =>true).ToListAsync();
+            return _mapper.Map<List<ResultCategoryDto>>(values);
         }
 
-        public Task<GetByIdCategoryDto> GetCategoryByIdAsync(string id)
+        public async Task<GetByIdCategoryDto> GetCategoryByIdAsync(string id)
         {
-            throw new NotImplementedException();
+            var value = await _categoryCollection.Find(x => x.CategoryId == id).FirstOrDefaultAsync();
+            return _mapper.Map<GetByIdCategoryDto>(value);
         }
 
-        public Task UpdateCategoryAsync(UpdateCategoryDto updateCategoryDto)
+        public async Task UpdateCategoryAsync(UpdateCategoryDto updateCategoryDto)
         {
-            throw new NotImplementedException();
+            var value = _mapper.Map<Category>(updateCategoryDto);
+            await _categoryCollection.ReplaceOneAsync(x => x.CategoryId == value.CategoryId, value);
         }
     }
 }

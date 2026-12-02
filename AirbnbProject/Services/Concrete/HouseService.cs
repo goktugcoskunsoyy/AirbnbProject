@@ -32,19 +32,22 @@ namespace AirbnbProject.Services.Concrete
             await _houseCollection.DeleteOneAsync(x=>x.HouseId==id);
         }
 
-        public Task<List<ResultHouseDto>> GetAllHouseAsync()
+        public async Task<List<ResultHouseDto>> GetAllHouseAsync()
         {
-            throw new NotImplementedException();
+            var values = await _houseCollection.Find(x=>true).ToListAsync();
+            return _mapper.Map<List<ResultHouseDto>>(values);
         }
 
-        public Task<GetByIdHouseDto> GetHouseByIdAsync(string id)
+        public async Task<GetByIdHouseDto> GetHouseByIdAsync(string id)
         {
-            throw new NotImplementedException();
+            var value = await _houseCollection.Find(x => x.HouseId == id).FirstOrDefaultAsync();
+            return _mapper.Map<GetByIdHouseDto>(value);
         }
 
-        public Task UpdateHouseAsync(UpdateHouseDto updateHouseDto)
+        public async Task UpdateHouseAsync(UpdateHouseDto updateHouseDto)
         {
-            throw new NotImplementedException();
+            var value = _mapper.Map<House>(updateHouseDto);
+            await _houseCollection.ReplaceOneAsync(x => x.HouseId == value.HouseId, value);
         }
     }
 }
