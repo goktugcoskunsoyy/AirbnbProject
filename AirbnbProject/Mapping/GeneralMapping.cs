@@ -9,13 +9,13 @@ namespace AirbnbProject.Mapping
     {
         public GeneralMapping()
         {
-            CreateMap<Category, CreateCategoryDto>();
-            CreateMap<Category, UpdateCategoryDto>();
+            CreateMap<Category, CreateCategoryDto>().ReverseMap();
+            CreateMap<Category, UpdateCategoryDto>().ReverseMap();
             CreateMap<Category, ResultCategoryDto>().ReverseMap();
             CreateMap<Category, GetByIdCategoryDto>().ReverseMap();
 
-            CreateMap<House, CreateHouseDto>();
-            CreateMap<House, UpdateHouseDto>();
+            CreateMap<House, CreateHouseDto>().ReverseMap();
+            CreateMap<House, UpdateHouseDto>().ReverseMap();
             CreateMap<House, ResultHouseDto>().ReverseMap();
             CreateMap<House, GetByIdHouseDto>().ReverseMap();
         }

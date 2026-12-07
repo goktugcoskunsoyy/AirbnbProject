@@ -2,7 +2,7 @@
 
 namespace AirbnbProject.ViewComponents.CategoryViewComponents
 {
-    public class _CreateCategoryViewComponents : ViewComponent
+    public class _CreateCategoryStyleComponentPartial : ViewComponent
     {
         public IViewComponentResult Invoke()
         {

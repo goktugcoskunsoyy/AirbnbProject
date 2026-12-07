@@ -1,19 +1,19 @@
+using AirbnbProject.Services.Abstract;
+using AirbnbProject.Services.Concrete;
 using AirbnbProject.Settings;
 using MongoDB.Driver;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// MongoDB Ayarlarý
-builder.Services.Configure<MongoDbSettings>(
-    builder.Configuration.GetSection("MongoDbSettings"));
+// MongoDB Settings
+builder.Services.Configure<MongoDbSettings>( builder.Configuration.GetSection("MongoDbSettings"));
+
+// AutoMapper
+builder.Services.AddAutoMapper(typeof(Program).Assembly);
 
 // MongoDB Client
-builder.Services.AddSingleton<IMongoClient>(sp =>
-{
-    var connectionString = builder.Configuration
-        .GetValue<string>("MongoDbSettings:ConnectionString");
-
-    return new MongoClient(connectionString);
+builder.Services.AddSingleton<IMongoClient>(sp =>{    var connectionString = builder.Configuration.GetValue<string>("MongoDbSettings:ConnectionString");
+return new MongoClient(connectionString);
 });
 
 // MongoDB Database
@@ -31,6 +31,7 @@ builder.Services.AddSingleton<IMongoDatabase>(sp =>
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
+builder.Services.AddScoped<ICategoryService, CategoryService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
