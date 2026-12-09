@@ -11,8 +11,13 @@ builder.Services.Configure<MongoDbSettings>( builder.Configuration.GetSection("M
 // AutoMapper
 builder.Services.AddAutoMapper(typeof(Program).Assembly);
 
+// Dependency Injection
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<ICityService, CityService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
+
 // MongoDB Client
-builder.Services.AddSingleton<IMongoClient>(sp =>{    var connectionString = builder.Configuration.GetValue<string>("MongoDbSettings:ConnectionString");
+builder.Services.AddSingleton<IMongoClient>(sp =>{var connectionString = builder.Configuration.GetValue<string>("MongoDbSettings:ConnectionString");
 return new MongoClient(connectionString);
 });
 

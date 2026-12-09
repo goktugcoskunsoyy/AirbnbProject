@@ -27,7 +27,8 @@ namespace AirbnbProject.Controllers
 
         public async Task<IActionResult> CategoryList()
         {  
-            return View();
+            var values = await _categoryService.GetAllCategoriesAsync();
+            return View(values);
         }
     }
 }
