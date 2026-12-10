@@ -1,4 +1,5 @@
-﻿using AirbnbProject.Dtos.CategoryDtos;
+﻿using AirbnbProject.Dtos.AppUserDtos;
+using AirbnbProject.Dtos.CategoryDtos;
 using AirbnbProject.Dtos.CityDtos;
 using AirbnbProject.Dtos.HouseDtos;
 using AirbnbProject.Dtos.ReviewDtos;
@@ -30,6 +31,12 @@ namespace AirbnbProject.Mapping
             CreateMap<Review, UpdateReviewDto>().ReverseMap();  
             CreateMap<Review, ResultReviewDto>().ReverseMap();
             CreateMap<Review, GetByIdReviewDto>().ReverseMap();
+
+            CreateMap<AppUser, CreateAppUserDto>().ReverseMap();
+
+            CreateMap<Review, ResultReviewWithAppUsersDto>().ForMember(x => x.FirstName, opt => opt.Ignore()).ForMember(x => x.LastName, opt => opt.Ignore());
+
+
         }
     }
 }

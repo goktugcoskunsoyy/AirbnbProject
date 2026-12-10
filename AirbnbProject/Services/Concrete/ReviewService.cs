@@ -5,6 +5,7 @@ using AirbnbProject.Services.Abstract;
 using AirbnbProject.Settings;
 using AutoMapper;
 using Microsoft.Extensions.Options;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace AirbnbProject.Services.Concrete
@@ -12,6 +13,7 @@ namespace AirbnbProject.Services.Concrete
     public class ReviewService : IReviewService
     {
         private readonly IMongoCollection<Review> _reviewCollection;
+        private readonly IMongoCollection<AppUser> _appUserCollection;
         private readonly IMapper _mapper;
 
         public ReviewService(IOptions<MongoDbSettings> mongoDbSettings, IMapper mapper)
@@ -19,6 +21,7 @@ namespace AirbnbProject.Services.Concrete
             var mongoClient = new MongoClient(mongoDbSettings.Value.ConnectionString);
             var mongoDatabase = mongoClient.GetDatabase(mongoDbSettings.Value.DatabaseName);
             _reviewCollection = mongoDatabase.GetCollection<Review>(mongoDbSettings.Value.ReviewCollectionName);
+            _appUserCollection = mongoDatabase.GetCollection<AppUser>(mongoDbSettings.Value.AppUserCollectionName);
             _mapper = mapper;
         }
         public async Task CreateReviewAsync(CreateReviewDto createReviewDto)
@@ -38,6 +41,34 @@ namespace AirbnbProject.Services.Concrete
             var values = await _reviewCollection.Find(x => true).ToListAsync();
             return _mapper.Map<List<ResultReviewDto>>(values);
         }
+
+        public async Task<List<ResultReviewWithAppUsersDto>> GetAllReviewsWithAppUsersAsync()
+        {
+            var reviews = await _reviewCollection.Find(x => true).ToListAsync();
+
+            var userIds = reviews
+                .Select(x => x.AppUserId)
+                .Where(x => ObjectId.TryParse(x, out _))
+                .Distinct()
+                .ToList();
+
+            var users = await _appUserCollection
+                .Find(x => userIds.Contains(x.AppUserId))
+                .ToListAsync();
+
+            var values = _mapper.Map<List<ResultReviewWithAppUsersDto>>(reviews);
+
+            foreach (var item in values)
+            {
+                var user = users.FirstOrDefault(x => x.AppUserId == item.AppUserId);
+
+                item.FirstName = user?.FirstName;
+                item.LastName = user?.LastName;
+            }
+
+            return values;
+        }
+
 
         public async Task<double> GetAverageRatingAsync()
         {
