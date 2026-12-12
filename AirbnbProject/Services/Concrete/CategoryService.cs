@@ -33,7 +33,7 @@ namespace AirbnbProject.Services.Concrete
         public async Task<List<ResultCategoryDto>> GetAllCategoriesAsync()
         {
             var values = await _categoryCollection.Find(x =>true).ToListAsync();
-            return _mapper.Map<List<ResultCategoryDto>>(values);
+            return _mapper.Map<List<ResultCategoryDto>>(values);  
         }
 
         public async Task<GetByIdCategoryDto> GetCategoryByIdAsync(string id)
