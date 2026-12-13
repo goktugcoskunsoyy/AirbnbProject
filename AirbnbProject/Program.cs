@@ -37,7 +37,6 @@ builder.Services.AddSingleton<IMongoDatabase>(sp =>
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
-builder.Services.AddScoped<ICategoryService, CategoryService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
