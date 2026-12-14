@@ -1,0 +1,482 @@
+﻿@model AirbnbProject.Dtos.DistrictDtos.GetByIdDistrictDto
+
+@{
+    ViewData["Title"] = "Semti Düzenle";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var color = string.IsNullOrWhiteSpace(Model.Color) ? "#C68A2D" : Model.Color;
+    var tagsText = string.Join(", ", Model.Tags ?? new List<string>());
+}
+
+@await Component.InvokeAsync("_CreateCategoryStyleComponentPartial")
+
+<style>
+    /* =====================================================================
+                       [CSS] UpdateDistrict — CreateCategory stillerine ek olarak
+                       ===================================================================== */
+    .cu-split {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px
+    }
+
+        .cu-split > div {
+            min-width: 0
+        }
+
+    .cu-id {
+        flex: none;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        margin-top: 2px;
+        padding: 2px 8px;
+        border-radius: 5px;
+        background: #F1F3F5;
+        font-family: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+        font-size: 12px;
+        color: var(--muted)
+    }
+
+    /* Değiştirilen alanı hafifçe işaretle */
+    .cc-field .input.is-changed,
+    .cc-field textarea.is-changed,
+    .cc-switch.is-changed {
+        background: #FFFBEB;
+        border-color: #F2D98B
+    }
+
+    /* Kaydedilmemiş değişiklik uyarısı */
+    .cu-dirty {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        margin-right: auto;
+        font-size: 13px;
+        color: #92600A
+    }
+
+        .cu-dirty::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #E5A50A
+        }
+
+    form.is-dirty .cu-dirty {
+        display: inline-flex
+    }
+
+    .btn[disabled] {
+        opacity: .5;
+        cursor: default;
+        pointer-events: none
+    }
+
+    /* Silme kutusu */
+    .cu-danger {
+        padding: 16px 18px;
+        border-color: #F2C4C2
+    }
+
+        .cu-danger h2 {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--danger-tx)
+        }
+
+        .cu-danger p {
+            margin: 4px 0 12px;
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--muted)
+        }
+
+    .cu-del {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        height: 36px;
+        border-radius: var(--radius-s);
+        border: 1px solid #F2C4C2;
+        background: #fff;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--danger-tx);
+        transition: background .15s,border-color .15s
+    }
+
+        .cu-del:hover {
+            background: var(--danger-bg);
+            border-color: var(--danger)
+        }
+
+        .cu-del svg {
+            width: 16px;
+            height: 16px
+        }
+
+    @@media (max-width:760px) {
+        .cu-split {
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .cc-actions {
+            flex-wrap: wrap
+        }
+
+        .cu-dirty {
+            width: 100%
+        }
+    }
+</style>
+
+<!-- ▼▼▼ Sayfa başlığı ▼▼▼ -->
+<section class="page-head">
+    <div>
+        <h1>Semti Düzenle</h1>
+        <p><b>@Model.DistrictName</b> semtinin bilgilerini güncelleyin. Önizleme sağ tarafta anlık güncellenir.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" asp-action="DistrictList">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
+            Semt Listesi
+        </a>
+    </div>
+</section>
+
+<div class="cc-grid">
+
+    <!-- ▼▼▼ Form ▼▼▼ -->
+    <form class="card" asp-action="UpdateDistrict" method="post" id="districtForm" novalidate>
+        <input type="hidden" asp-for="DistrictId" />
+        <!-- ReplaceOne tüm belgeyi değiştirir; CreatedDate gönderilmezse kayıt tarihi sıfırlanır -->
+        <input type="hidden" name="CreatedDate" value="@Model.CreatedDate.ToString("o")" />
+        <div asp-validation-summary="ModelOnly" style="margin:20px 22px 0"></div>
+
+        <!-- Temel bilgiler -->
+        <div class="cc-section">
+            <div class="cc-section-head cu-split">
+                <div>
+                    <h2>Temel bilgiler</h2>
+                    <p>Semt adı ve slogan misafirlerin gördüğü semt kartında kullanılır.</p>
+                </div>
+                <code class="cu-id" title="Semt Id">@Model.DistrictId</code>
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="DistrictName">Semt adı<span class="req">*</span></label>
+                <input asp-for="DistrictName" class="input" placeholder="Örn. Södermalm" maxlength="50" required autocomplete="off" data-track />
+                <div class="cc-hint-row">
+                    <span asp-validation-for="DistrictName"></span>
+                    <span class="cc-counter" data-counter-for="DistrictName" data-max="50">0/50</span>
+                </div>
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="Tagline">Slogan</label>
+                <input asp-for="Tagline" class="input" placeholder="Örn. Bohem sokaklar, bağımsız kafeler" maxlength="80" autocomplete="off" data-track />
+                <div class="cc-hint-row">
+                    <span asp-validation-for="Tagline"></span>
+                    <span class="cc-counter" data-counter-for="Tagline" data-max="80">0/80</span>
+                </div>
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="Description">Açıklama</label>
+                <textarea asp-for="Description" placeholder="Örn. Vintage dükkânları ve sanat galerileriyle bilinen canlı bir semt." maxlength="400" data-track></textarea>
+                <div class="cc-hint-row">
+                    <span asp-validation-for="Description"></span>
+                    <span class="cc-counter" data-counter-for="Description" data-max="400">0/400</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Konum ve ulaşım -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>Konum ve ulaşım</h2>
+                <p>Uzaklık, şehir merkezine göre km cinsinden girilir.</p>
+            </div>
+
+            <!-- Ondalıklı alanlar type="number": asp-for yanına __Invariant ekler, "2.5" sunucuda 25 değil 2.5 okunur -->
+            <div class="cc-field">
+                <label asp-for="DistanceKm">Merkeze uzaklık (km)<span class="req">*</span></label>
+                <input asp-for="DistanceKm" type="number" step="0.1" min="0" class="input" placeholder="Örn. 2,5" data-track />
+                <div class="cc-hint-row">
+                    <span asp-validation-for="DistanceKm"></span>
+                </div>
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="Transit">Toplu taşıma</label>
+                <input asp-for="Transit" class="input" placeholder="Örn. Tunnelbana · Slussen, 4 dk yürüme" maxlength="80" autocomplete="off" data-track />
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="Latitude">Enlem</label>
+                <input asp-for="Latitude" type="number" step="any" class="input" placeholder="Örn. 59,3150" data-track />
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="Longitude">Boylam</label>
+                <input asp-for="Longitude" type="number" step="any" class="input" placeholder="Örn. 18,0717" data-track />
+            </div>
+        </div>
+
+        <!-- Etiketler ve görünüm -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>Etiketler ve görünüm</h2>
+            </div>
+
+            <div class="cc-field">
+                <label for="tagsText">Etiketler</label>
+                <input id="tagsText" class="input" value="@tagsText" placeholder="Örn. Tarihi, Kafeler, Gece hayatı" autocomplete="off" data-track />
+                <div class="cc-hint-row"><span>Virgülle ayırarak yazın.</span></div>
+            </div>
+
+            <div class="cc-field">
+                <label for="Color">Renk</label>
+                <input type="color" id="Color" name="Color" value="@color" class="input" style="max-width:120px;padding:4px" data-track />
+            </div>
+
+            <div class="cc-field">
+                <label for="SortOrder">Sıralama</label>
+                <input type="number" id="SortOrder" name="SortOrder" value="@Model.SortOrder" min="0" class="input" style="max-width:120px" data-track />
+                <div class="cc-hint-row"><span>Küçük sayı listede önce gösterilir.</span></div>
+            </div>
+        </div>
+
+        <!-- Durum -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>Yayın durumu</h2>
+            </div>
+            <label class="cc-switch" for="IsFeatured">
+                <span>
+                    <b>Öne çıkan semt</b>
+                    <small>Semt, öne çıkan semtler arasında gösterilir.</small>
+                </span>
+                <span class="cc-toggle">
+                    <input type="checkbox" id="IsFeatured" name="IsFeatured" value="true" checked="@Model.IsFeatured" data-track />
+                    <span aria-hidden="true"></span>
+                </span>
+            </label>
+            <input type="hidden" name="IsFeatured" value="false" />
+
+            <label class="cc-switch" for="IsActive" style="margin-top:12px">
+                <span>
+                    <b id="activeTitle">@(Model.IsActive ? "Aktif" : "Pasif")</b>
+                    <small id="activeHint">@(Model.IsActive ? "Semt misafirlere gösterilir." : "Semt listede kalır ancak misafirlere gösterilmez.")</small>
+                </span>
+                <span class="cc-toggle">
+                    <input type="checkbox" id="IsActive" name="IsActive" value="true" checked="@Model.IsActive" data-track />
+                    <span aria-hidden="true"></span>
+                </span>
+            </label>
+            <!-- Checkbox işaretli değilse "false" gönderilir -->
+            <input type="hidden" name="IsActive" value="false" />
+        </div>
+
+        <div class="cc-actions">
+            <span class="cu-dirty">Kaydedilmemiş değişiklikler var</span>
+            <button type="button" class="btn btn-ghost" id="resetBtn" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 102.4-5.7M4 4v4.5h4.5" /></svg>
+                Geri Al
+            </button>
+            <button type="submit" class="btn btn-accent" id="saveBtn" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                <span id="saveText">Değişiklikleri Kaydet</span>
+            </button>
+        </div>
+    </form>
+
+    <!-- ▼▼▼ Sağ sütun: önizleme + silme ▼▼▼ -->
+    <aside class="cc-side" aria-label="Önizleme">
+        <section class="card">
+            <div class="card-head"><h2>Önizleme</h2><span class="meta">Misafir görünümü</span></div>
+            <div class="cc-preview">
+                <div class="cc-pv-card" style="margin-top:0">
+                    <span class="cc-pv-icon" id="pvIcon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>
+                    </span>
+                    <div class="cc-pv-body">
+                        <h3 id="pvName"></h3>
+                        <p id="pvTagline"></p>
+                        <p id="pvInfo"></p>
+                        <span class="badge" id="pvStatus"></span>
+                        <span class="badge b-wait" id="pvFeatured" hidden>Öne çıkan</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card cu-danger">
+            <h2>Semti sil</h2>
+            <p>Semt kalıcı olarak silinir. Sadece misafirlerden gizlemek istiyorsanız yayın durumunu <b>Pasif</b> yapın.</p>
+            <a class="cu-del" asp-action="DeleteDistrict" asp-route-id="@Model.DistrictId" data-confirm="@Model.DistrictName">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></svg>
+                Semti Sil
+            </a>
+        </section>
+    </aside>
+</div>
+
+<script>
+    (function () {
+        "use strict";
+        var form = document.getElementById("districtForm");
+        if (!form) return;
+
+        var nameInput = document.getElementById("DistrictName");
+        var taglineInput = document.getElementById("Tagline");
+        var transitInput = document.getElementById("Transit");
+        var distanceInput = document.getElementById("DistanceKm");
+        var colorInput = document.getElementById("Color");
+        var tagsInput = document.getElementById("tagsText");
+        var activeInput = document.getElementById("IsActive");
+        var featuredInput = document.getElementById("IsFeatured");
+        var saveBtn = document.getElementById("saveBtn");
+        var resetBtn = document.getElementById("resetBtn");
+
+        // Değişikliği takip edilen alanlar (data-track) ve sayfa açıldığındaki (veritabanındaki) değerleri
+        var tracked = Array.prototype.slice.call(form.querySelectorAll("[data-track]"));
+        function valueOf(el) { return el.type === "checkbox" ? el.checked : el.value; }
+        var original = tracked.map(valueOf);
+
+        // --- Önizleme ---
+        function setText(el, value, placeholder) {
+            el.textContent = value || placeholder;
+            el.classList.toggle("cc-placeholder", !value);
+        }
+
+        function updateCounters() {
+            document.querySelectorAll("[data-counter-for]").forEach(function (c) {
+                var input = document.getElementById(c.getAttribute("data-counter-for"));
+                var max = Number(c.getAttribute("data-max"));
+                var len = input.value.length;
+                c.textContent = len + "/" + max;
+                c.classList.toggle("is-near", len >= max * 0.9);
+            });
+        }
+
+        function updatePreview() {
+            setText(document.getElementById("pvName"), nameInput.value.trim(), "Semt adı");
+            setText(document.getElementById("pvTagline"), taglineInput.value.trim(), "Slogan eklenmedi");
+
+            var info = [];
+            if (distanceInput.value) info.push("Merkeze " + Number(distanceInput.value).toLocaleString("tr-TR") + " km");
+            if (transitInput.value.trim()) info.push(transitInput.value.trim());
+            setText(document.getElementById("pvInfo"), info.join(" · "), "Konum bilgisi eklenmedi");
+
+            var icon = document.getElementById("pvIcon");
+            icon.style.background = colorInput.value;
+            icon.style.color = "#fff";
+
+            var on = activeInput.checked;
+            var badge = document.getElementById("pvStatus");
+            badge.className = "badge " + (on ? "b-ok" : "b-done");
+            badge.textContent = on ? "Aktif" : "Pasif";
+            document.getElementById("activeTitle").textContent = on ? "Aktif" : "Pasif";
+            document.getElementById("activeHint").textContent = on
+                ? "Semt misafirlere gösterilir."
+                : "Semt listede kalır ancak misafirlere gösterilmez.";
+            document.getElementById("pvFeatured").hidden = !featuredInput.checked;
+
+            updateCounters();
+        }
+
+        // --- Değişiklik takibi ---
+        var dirty = false;
+        function checkDirty() {
+            dirty = false;
+            tracked.forEach(function (el, i) {
+                var changed = valueOf(el) !== original[i];
+                (el.type === "checkbox" ? el.closest(".cc-switch") : el).classList.toggle("is-changed", changed);
+                if (changed) dirty = true;
+            });
+            form.classList.toggle("is-dirty", dirty);
+            saveBtn.disabled = !dirty;
+            resetBtn.disabled = !dirty;
+        }
+
+        function clearClientErrors() {
+            form.querySelectorAll(".cc-client-error").forEach(function (x) { x.remove(); });
+            form.querySelectorAll(".input-validation-error").forEach(function (x) { x.classList.remove("input-validation-error"); });
+        }
+
+        function onChange() { updatePreview(); checkDirty(); }
+        form.addEventListener("input", onChange);
+        form.addEventListener("change", onChange);
+
+        // Geri Al: alanları sayfa açıldığındaki hâline döndür
+        resetBtn.addEventListener("click", function () {
+            tracked.forEach(function (el, i) {
+                if (el.type === "checkbox") el.checked = original[i];
+                else el.value = original[i];
+            });
+            clearClientErrors();
+            onChange();
+        });
+
+        // Basit istemci doğrulaması + çift gönderimi engelleme
+        var submitting = false;
+        form.addEventListener("submit", function (e) {
+            var errors = [];
+            if (!nameInput.value.trim()) errors.push({ el: nameInput, msg: "Semt adı zorunludur." });
+            if (!distanceInput.value) errors.push({ el: distanceInput, msg: "Merkeze uzaklık zorunludur." });
+
+            clearClientErrors();
+
+            if (errors.length) {
+                e.preventDefault();
+                errors.forEach(function (err) {
+                    var msg = document.createElement("span");
+                    msg.className = "field-validation-error cc-client-error";
+                    msg.textContent = err.msg;
+                    err.el.classList.add("input-validation-error");
+                    err.el.closest(".cc-field").querySelector(".cc-hint-row").prepend(msg);
+                });
+                errors[0].el.focus();
+                return;
+            }
+
+            // Etiketler List<string> olarak bağlansın diye her biri ayrı bir "Tags" input'u olarak gönderilir
+            tagsInput.value.split(",").map(function (t) { return t.trim(); }).filter(Boolean).forEach(function (t) {
+                var hidden = document.createElement("input");
+                hidden.type = "hidden";
+                hidden.name = "Tags";
+                hidden.value = t;
+                form.appendChild(hidden);
+            });
+
+            submitting = true;
+            saveBtn.disabled = true;
+            document.getElementById("saveText").textContent = "Kaydediliyor…";
+        });
+
+        // Kaydedilmemiş değişiklik varken sayfadan çıkılırsa uyar
+        window.addEventListener("beforeunload", function (e) {
+            if (dirty && !submitting) { e.preventDefault(); e.returnValue = ""; }
+        });
+
+        // Sil: onay iste
+        document.querySelectorAll("[data-confirm]").forEach(function (a) {
+            a.addEventListener("click", function (e) {
+                var name = a.getAttribute("data-confirm");
+                if (!confirm('"' + name + '" semti silinecek. Bu işlem geri alınamaz. Devam edilsin mi?')) { e.preventDefault(); return; }
+                submitting = true; // silmeye gidilirken "kaydedilmemiş" uyarısı çıkmasın
+            });
+        });
+
+        updatePreview();
+        checkDirty();
+    })();
+</script>
