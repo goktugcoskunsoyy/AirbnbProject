@@ -1,4 +1,5 @@
-﻿using AirbnbProject.Dtos.AppUserDtos;
+﻿using AirbnbProject.Dtos.AmenityDtos;
+using AirbnbProject.Dtos.AppUserDtos;
 using AirbnbProject.Dtos.CategoryDtos;
 using AirbnbProject.Dtos.CityDtos;
 using AirbnbProject.Dtos.DistrictDtos;
@@ -42,6 +43,10 @@ namespace AirbnbProject.Mapping
             CreateMap<District , ResultDistrictDto>().ReverseMap();
             CreateMap<District , GetByIdDistrictDto>().ReverseMap();
 
+            CreateMap<Amenity, CreateAmenityDto>().ReverseMap();
+            CreateMap<Amenity, UpdateAmenityDto>().ReverseMap();
+            CreateMap<Amenity, ResultAmenityDto>().ReverseMap();
+            CreateMap<Amenity, GetByIdAmenityDto>().ReverseMap();
 
         }
     }

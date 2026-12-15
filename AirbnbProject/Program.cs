@@ -17,6 +17,7 @@ builder.Services.AddScoped<ICityService, CityService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IAppUserService, AppUserService>();
 builder.Services.AddScoped<IDistrictService, DistrictService>();
+builder.Services.AddScoped<IAmenityService, AmenityService>();
 
 // MongoDB Client
 builder.Services.AddSingleton<IMongoClient>(sp =>{var connectionString = builder.Configuration.GetValue<string>("MongoDbSettings:ConnectionString");

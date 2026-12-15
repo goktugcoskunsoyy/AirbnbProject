@@ -1,0 +1,321 @@
+﻿@using Microsoft.AspNetCore.Html
+@using AirbnbProject.Dtos.AmenityDtos
+@model List<ResultAmenityDto>
+@{
+    ViewData["Title"] = "Olanak Listesi";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    // Model null gelirse sayfa patlamasın; olanaklar önce gruba, sonra ada göre listelenir
+    var amenities = (Model ?? new List<ResultAmenityDto>()).OrderBy(x => x.GroupName).ThenBy(x => x.AmenityName).ToList();
+
+    // İkon anahtarı → SVG (Icon alanına bu anahtarlar kaydedilir)
+    var iconSvgs = new Dictionary<string, string>
+    {
+        ["wifi"] = "<path d='M2.5 9.5a14 14 0 0119 0M5.5 13a9.5 9.5 0 0113 0M8.5 16.3a5 5 0 017 0M12 19.5h.01'/>",
+        ["kitchen"] = "<path d='M7 3v18M4 3v5a3 3 0 006 0V3M17 21v-7M17 14c-2 0-3-2-3-5.5S15.5 3 17 3v11z'/>",
+        ["parking"] = "<rect x='4' y='4' width='16' height='16' rx='3'/><path d='M10 16.5v-9h3a2.75 2.75 0 010 5.5h-3'/>",
+        ["pool"] = "<path d='M8 15V5.5a2 2 0 014 0M16 15V5.5a2 2 0 00-4 0M8 9h8M8 12.5h8M3 18c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0'/>",
+        ["tv"] = "<rect x='3' y='5' width='18' height='12' rx='2'/><path d='M8.5 20.5h7'/>",
+        ["ac"] = "<path d='M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6.5l2.5-2M9.5 19.5L12 17.5l2.5 2'/>",
+        ["heating"] = "<path d='M12 3c.5 3.5 5.5 5.5 5.5 11a5.5 5.5 0 01-11 0c0-2.5 1.5-4 2.5-5.5.5 1.5 1.3 2.2 2 2.5C11 8.5 10.5 5.5 12 3z'/>",
+        ["washer"] = "<rect x='4.5' y='3' width='15' height='18' rx='2'/><circle cx='12' cy='13.5' r='4'/><path d='M7.5 6.5h.01M10.5 6.5h.01'/>",
+        ["workspace"] = "<rect x='5' y='5' width='14' height='10' rx='1.5'/><path d='M2.5 19h19'/>",
+        ["balcony"] = "<path d='M4 12h16M4 20.5h16M5.5 12v8.5M10 12v8.5M14 12v8.5M18.5 12v8.5M7 12V4h10v8M12 4v8'/>",
+        ["gym"] = "<path d='M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'/>",
+        ["security"] = "<path d='M12 3l7.5 3v5.5c0 4.5-3 8-7.5 9.5-4.5-1.5-7.5-5-7.5-9.5V6L12 3z'/><path d='M9 12l2.2 2.2L15.2 10'/>"
+    };
+    // Kullanım: @Icon("wifi") — bilinmeyen anahtar gelirse boş daire gösterilir
+    Func<string, IHtmlContent> Icon = key => Html.Raw(
+        "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>"
+        + (key != null && iconSvgs.ContainsKey(key) ? iconSvgs[key] : "<circle cx='12' cy='12' r='8' stroke-dasharray='2 3'/>")
+        + "</svg>");
+
+    var rowNo = 0;
+}
+
+<style>
+    /* =====================================================================
+                   [CSS] AmenityList — sadece bu sayfaya ait stiller
+                   (Genel .card, .btn, .table, .badge vb. layout CSS'inden gelir)
+                   ===================================================================== */
+    .al-table {
+        min-width: 820px
+    }
+
+        .al-table .c-no {
+            width: 64px;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums
+        }
+
+        .al-table .c-act {
+            width: 1%;
+            white-space: nowrap
+        }
+
+    .al-amenity {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0
+    }
+
+    .al-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: var(--accent-soft);
+        color: var(--accent-dark);
+        flex: none
+    }
+
+        .al-icon svg {
+            width: 20px;
+            height: 20px
+        }
+
+    .al-amenity b {
+        display: block;
+        font-weight: 600
+    }
+
+    .al-amenity small {
+        display: block;
+        font-size: 12.5px;
+        color: var(--muted);
+        font-family: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace
+    }
+
+    .al-group {
+        display: inline-flex;
+        align-items: center;
+        height: 24px;
+        padding: 0 9px;
+        border-radius: 999px;
+        background: #F3F4F6;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #374151;
+        white-space: nowrap
+    }
+
+    .al-desc {
+        color: #4B5563;
+        max-width: 380px
+    }
+
+    .al-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px
+    }
+
+    .al-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: var(--radius-s);
+        border: 1px solid var(--line);
+        background: #fff;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--text);
+        white-space: nowrap;
+        transition: background .15s,border-color .15s,color .15s
+    }
+
+        .al-btn svg {
+            width: 16px;
+            height: 16px
+        }
+
+        .al-btn:hover {
+            border-color: #C9CED6;
+            background: #FAFBFC
+        }
+
+        .al-btn.is-danger {
+            color: var(--danger-tx);
+            border-color: #F2C4C2
+        }
+
+            .al-btn.is-danger:hover {
+                background: var(--danger-bg);
+                border-color: var(--danger)
+            }
+
+    .al-empty {
+        padding: 40px 20px !important;
+        text-align: center;
+        color: var(--muted)
+    }
+
+        .al-empty a {
+            color: var(--accent-dark);
+            font-weight: 600
+        }
+
+    .al-foot {
+        padding: 14px 20px;
+        border-top: 1px solid var(--line);
+        font-size: 13.5px;
+        color: var(--muted)
+    }
+
+        .al-foot b {
+            color: var(--text);
+            font-weight: 600
+        }
+
+    @@media (max-width:760px) {
+        .al-table {
+            min-width: 0
+        }
+
+            .al-table tbody tr {
+                grid-template-columns: 1fr auto
+            }
+
+            .al-table td.c-no {
+                display: none
+            }
+
+            .al-table td.c-amenity {
+                grid-column: 1
+            }
+
+            .al-table td.c-status {
+                grid-column: 2;
+                grid-row: 1;
+                align-self: center
+            }
+
+            .al-table td.c-group, .al-table td.c-desc, .al-table td.c-act, .al-table td.al-empty {
+                grid-column: 1/-1;
+                grid-row: auto
+            }
+
+        .al-actions {
+            justify-content: stretch
+        }
+
+        .al-btn {
+            flex: 1;
+            justify-content: center
+        }
+
+        .al-foot {
+            padding: 12px 14px
+        }
+    }
+</style>
+
+<!-- ▼▼▼ Sayfa başlığı ▼▼▼ -->
+<section class="page-head">
+    <div>
+        <h1>Olanaklar</h1>
+        <p>Konaklamalarda sunulan olanakları görüntüleyin ve yönetin.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-accent" asp-action="CreateAmenity">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            Yeni Olanak
+        </a>
+    </div>
+</section>
+
+<!-- ▼▼▼ Olanak tablosu ▼▼▼ -->
+<section class="card" aria-labelledby="amenityTableTitle">
+    <div class="card-head" style="padding-bottom:16px;border-bottom:1px solid var(--line)">
+        <h2 id="amenityTableTitle">Tüm Olanaklar <span class="count-chip">@amenities.Count</span></h2>
+        <span class="meta">Gruba göre</span>
+    </div>
+
+    <div class="table-wrap">
+        <table class="table al-table">
+            <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Olanak</th>
+                    <th scope="col">Grup</th>
+                    <th scope="col">Açıklama</th>
+                    <th scope="col">Durum</th>
+                    <th scope="col" class="t-right">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!amenities.Any())
+                {
+                    <tr>
+                        <td class="al-empty" colspan="6">
+                            Henüz olanak eklenmemiş. <a asp-action="CreateAmenity">İlk olanağı oluşturun</a>.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in amenities)
+                    {
+                        rowNo++;
+                        <tr>
+                            <td class="c-no">@rowNo</td>
+                            <td class="c-amenity" data-label="Olanak">
+                                <div class="al-amenity">
+                                    <span class="al-icon">@Icon(item.Icon)</span>
+                                    <div>
+                                        <b>@item.AmenityName</b>
+                                        <small>@(string.IsNullOrWhiteSpace(item.Icon) ? "—" : item.Icon)</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="c-group" data-label="Grup">
+                                <span class="al-group">@(string.IsNullOrWhiteSpace(item.GroupName) ? "—" : item.GroupName)</span>
+                            </td>
+                            <td class="c-desc" data-label="Açıklama">
+                                <div class="al-desc">@(string.IsNullOrWhiteSpace(item.Description) ? "—" : item.Description)</div>
+                            </td>
+                            <td class="c-status" data-label="Durum">
+                                @if (item.IsActive)
+                                {
+                                    <span class="badge b-ok">Aktif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge b-done">Pasif</span>
+                                }
+                            </td>
+                            <td class="c-act">
+                                <div class="al-actions">
+                                    <a class="al-btn" asp-action="UpdateAmenity" asp-route-id="@item.AmenityId">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.8 2.8 0 00-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+                                        Düzenle
+                                    </a>
+                                    <a class="al-btn is-danger" asp-action="DeleteAmenity" asp-route-id="@item.AmenityId" data-confirm="@item.AmenityName">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></svg>
+                                        Sil
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="al-foot">Toplam <b>@amenities.Count</b> olanak</div>
+</section>
+
+<script>
+    // Sil butonları: silmeden önce onay iste
+    document.querySelectorAll("[data-confirm]").forEach(function (a) {
+        a.addEventListener("click", function (e) {
+            var name = a.getAttribute("data-confirm");
+            if (!confirm('"' + name + '" olanağı silinecek. Bu işlem geri alınamaz. Devam edilsin mi?')) e.preventDefault();
+        });
+    });
+</script>
