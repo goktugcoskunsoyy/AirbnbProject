@@ -1,0 +1,661 @@
+﻿<style>
+    /* =====================================================================
+               [CSS] DistrictList — sadece bu sayfaya ait stiller
+               (Genel .card, .btn, .badge, .stats, .filters vb. layout CSS'inden gelir)
+               ===================================================================== */
+
+    /* Özet kartı ikonları */
+    .ic-total {
+        background: #EEF1F5;
+        color: var(--navy)
+    }
+
+    .ic-home {
+        background: var(--info-bg);
+        color: var(--info-tx)
+    }
+
+    .ic-top {
+        background: var(--success-bg);
+        color: var(--success-tx)
+    }
+
+    .ic-price {
+        background: var(--accent-soft);
+        color: var(--accent-dark)
+    }
+
+    .ic-star {
+        background: var(--warning-bg);
+        color: var(--warning-tx)
+    }
+
+    .stat-value.is-text {
+        font-size: 24px;
+        margin-top: 14px
+    }
+
+    /* _Insights — bölge haritası ve gelir payı */
+    .insights {
+        display: grid;
+        grid-template-columns: minmax(0,1.75fr) minmax(0,1fr);
+        gap: 16px;
+        margin-bottom: 24px
+    }
+
+    .panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-sm);
+        padding: 18px 20px;
+        min-width: 0
+    }
+
+    .panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 12px
+    }
+
+        .panel-head h2 {
+            font-size: 15.5px;
+            font-weight: 700
+        }
+
+        .panel-head span {
+            font-size: 12.5px;
+            color: var(--muted)
+        }
+
+    .map {
+        position: relative;
+        border-radius: var(--radius-s);
+        background: #F7F8FA;
+        border: 1px solid var(--line-soft);
+        overflow: hidden
+    }
+
+        .map svg {
+            display: block;
+            width: 100%;
+            height: auto
+        }
+
+        .map .m-bubble {
+            cursor: pointer;
+            transition: opacity .15s
+        }
+
+            .map .m-bubble:hover circle.m-dot, .map .m-bubble:focus-visible circle.m-dot {
+                stroke-width: 3
+            }
+
+            .map .m-bubble:focus {
+                outline: none
+            }
+
+        .map text {
+            font-family: var(--font-body);
+            font-size: 12.5px;
+            font-weight: 600;
+            fill: #374151;
+            paint-order: stroke;
+            stroke: #F7F8FA;
+            stroke-width: 4px;
+            stroke-linejoin: round
+        }
+
+    .map-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 12px;
+        font-size: 12.5px;
+        color: var(--muted)
+    }
+
+        .map-legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .map-legend i {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block
+        }
+
+    .shares {
+        display: grid;
+        gap: 12px
+    }
+
+    .share {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) auto;
+        gap: 6px 12px;
+        font-size: 13.5px;
+        align-items: center
+    }
+
+    .share-name {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0
+    }
+
+        .share-name i {
+            width: 9px;
+            height: 9px;
+            border-radius: 3px;
+            flex: none
+        }
+
+        .share-name span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #374151
+        }
+
+    .share b {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        white-space: nowrap
+    }
+
+        .share b small {
+            font-weight: 500;
+            color: var(--muted);
+            margin-left: 6px
+        }
+
+    .share .bar {
+        grid-column: 1/-1;
+        height: 6px;
+        border-radius: 999px;
+        background: #EEF0F3;
+        overflow: hidden
+    }
+
+        .share .bar i {
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+            transition: width .4s ease
+        }
+
+    .share-foot {
+        margin-top: 16px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line-soft);
+        font-size: 13px;
+        color: var(--muted)
+    }
+
+        .share-foot b {
+            color: var(--text);
+            font-weight: 600
+        }
+
+    /* _RegionList — görünüm değiştirici, bölge kartları, tablo */
+    .seg-ctl {
+        display: inline-flex;
+        padding: 3px;
+        background: #F1F3F5;
+        border-radius: 8px;
+        gap: 2px
+    }
+
+        .seg-ctl button {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 32px;
+            padding: 0 12px;
+            border-radius: 6px;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: var(--muted)
+        }
+
+            .seg-ctl button svg {
+                width: 16px;
+                height: 16px
+            }
+
+            .seg-ctl button[aria-pressed="true"] {
+                background: #fff;
+                color: var(--text);
+                font-weight: 600;
+                box-shadow: 0 1px 2px rgba(17,24,39,.08)
+            }
+
+    .f-field.f-sort .select {
+        width: 190px
+    }
+
+    .region-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill,minmax(300px,1fr));
+        gap: 16px;
+        padding: 20px
+    }
+
+    .region {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #fff;
+        overflow: hidden;
+        transition: box-shadow .2s,transform .2s,border-color .2s
+    }
+
+        .region:hover {
+            box-shadow: var(--shadow);
+            transform: translateY(-2px);
+            border-color: #D7DCE2
+        }
+
+    .rg-cover {
+        position: relative;
+        height: 124px;
+        padding: 14px 16px;
+        color: #fff;
+        background: var(--rg);
+        background: linear-gradient(135deg,var(--rg) 0%,color-mix(in srgb,var(--rg) 72%,#0B1520) 100%);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden
+    }
+
+    .region.is-inactive .rg-cover {
+        filter: grayscale(.9) brightness(1.05)
+    }
+
+    .rg-waves {
+        position: absolute;
+        right: -20px;
+        bottom: -6px;
+        width: 260px;
+        height: 90px;
+        opacity: .22;
+        pointer-events: none
+    }
+
+    .rg-mono {
+        position: absolute;
+        right: 16px;
+        top: 44px;
+        font-family: var(--font-head);
+        font-weight: 800;
+        font-size: 44px;
+        letter-spacing: -.04em;
+        opacity: .12;
+        line-height: 1;
+        pointer-events: none
+    }
+
+    .rg-top {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        z-index: 2
+    }
+
+        .rg-top .badge {
+            background: rgba(255,255,255,.92)
+        }
+
+    .rg-feat {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 26px;
+        padding: 0 9px;
+        border-radius: 999px;
+        background: rgba(255,255,255,.18);
+        color: #fff;
+        font-size: 12.5px;
+        font-weight: 600;
+        -webkit-backdrop-filter: blur(4px);
+        backdrop-filter: blur(4px)
+    }
+
+        .rg-feat svg {
+            width: 13px;
+            height: 13px;
+            color: #F5CF8E
+        }
+
+    .rg-title {
+        position: relative;
+        z-index: 1
+    }
+
+        .rg-title h3 {
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: -.02em
+        }
+
+        .rg-title p {
+            font-size: 13px;
+            opacity: .82;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+    .rg-body {
+        padding: 14px 16px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        flex: 1
+    }
+
+    .rg-metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border: 1px solid var(--line-soft);
+        border-radius: var(--radius-s);
+        overflow: hidden
+    }
+
+    .rg-metric {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 12px;
+        min-width: 0
+    }
+
+        .rg-metric:nth-child(even) {
+            border-left: 1px solid var(--line-soft)
+        }
+
+        .rg-metric:nth-child(n+3) {
+            border-top: 1px solid var(--line-soft)
+        }
+
+        .rg-metric > span {
+            font-size: 12.5px;
+            color: var(--muted);
+            white-space: nowrap
+        }
+
+        .rg-metric b {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            font-family: var(--font-head);
+            font-weight: 800;
+            font-size: 15px;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap
+        }
+
+        .rg-metric .na {
+            color: #B4BAC3
+        }
+
+    .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px
+    }
+
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        height: 24px;
+        padding: 0 9px;
+        border-radius: 999px;
+        background: #F4F6F8;
+        font-size: 12.5px;
+        color: #4B5563;
+        white-space: nowrap
+    }
+
+    .rg-foot {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--muted);
+        padding-top: 12px;
+        border-top: 1px solid var(--line-soft);
+        min-width: 0
+    }
+
+        .rg-foot svg {
+            width: 15px;
+            height: 15px;
+            color: #9CA3AF
+        }
+
+        .rg-foot span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .rg-foot b {
+            font-weight: 600;
+            color: #374151;
+            white-space: nowrap
+        }
+
+    /* Tablo görünümü */
+    .table-wrap {
+        overflow-x: auto
+    }
+
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1040px
+    }
+
+        .table tbody tr {
+            transition: background .12s;
+            cursor: pointer
+        }
+
+            .table tbody tr:hover {
+                background: #FAFBFC
+            }
+
+    .t-right {
+        text-align: right !important
+    }
+
+    .t-center {
+        text-align: center !important
+    }
+
+    .num {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap
+    }
+
+    .t-region {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 230px
+    }
+
+    .t-swatch {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-family: var(--font-head);
+        font-weight: 800;
+        font-size: 12.5px;
+        flex: none
+    }
+
+    .t-region .two-line small {
+        max-width: 240px;
+        overflow: hidden;
+        text-overflow: ellipsis
+    }
+
+    .table .na {
+        color: #9CA3AF
+    }
+
+    .feat-dot {
+        display: inline-flex;
+        color: var(--accent)
+    }
+
+        .feat-dot svg {
+            width: 17px;
+            height: 17px
+        }
+
+    /* Sayfaya özel eklemeler: Düzenle / Sil butonları ve "henüz veri yok" kutuları */
+    .dl-actions {
+        display: flex;
+        gap: 8px
+    }
+
+    .dl-btn {
+        flex: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 34px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-s);
+        background: #fff;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--text);
+        transition: background .15s,border-color .15s
+    }
+
+        .dl-btn:hover {
+            background: #FAFBFC;
+            border-color: #C9CED6
+        }
+
+        .dl-btn svg {
+            width: 16px;
+            height: 16px
+        }
+
+        .dl-btn.is-danger {
+            color: var(--danger-tx)
+        }
+
+            .dl-btn.is-danger:hover {
+                background: var(--danger-bg);
+                border-color: #F2C4C2
+            }
+
+    .dl-row-actions {
+        display: inline-flex;
+        gap: 4px
+    }
+
+    .dl-icon-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: var(--radius-s);
+        display: grid;
+        place-items: center;
+        color: #6B7280;
+        border: 1px solid transparent
+    }
+
+        .dl-icon-btn:hover {
+            background: #F1F3F5;
+            border-color: var(--line);
+            color: var(--text)
+        }
+
+        .dl-icon-btn.is-danger:hover {
+            background: var(--danger-bg);
+            border-color: #F2C4C2;
+            color: var(--danger-tx)
+        }
+
+        .dl-icon-btn svg {
+            width: 17px;
+            height: 17px
+        }
+
+    .dl-placeholder {
+        display: grid;
+        place-content: center;
+        gap: 4px;
+        min-height: 220px;
+        padding: 20px;
+        border: 1px dashed var(--line);
+        border-radius: var(--radius-s);
+        text-align: center;
+        font-size: 13.5px;
+        color: var(--muted)
+    }
+
+        .dl-placeholder b {
+            font-size: 14px;
+            color: var(--text)
+        }
+
+    @@media (max-width:1280px) {
+        .insights {
+            grid-template-columns: 1fr
+        }
+    }
+
+    @@media (max-width:760px) {
+        .panel {
+            padding: 16px
+        }
+
+        .map text {
+            font-size: 15px
+        }
+
+        .seg-ctl {
+            display: none
+        }
+
+        .f-field.f-sort {
+            flex: 1 1 100%;
+            max-width: none
+        }
+
+            .f-field.f-sort .select {
+                width: 100%
+            }
+
+        .region-grid {
+            grid-template-columns: 1fr;
+            padding: 14px;
+            gap: 12px
+        }
+    }
+</style>

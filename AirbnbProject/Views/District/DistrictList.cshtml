@@ -1,1 +1,336 @@
-﻿
+﻿@using System.Globalization
+@using AirbnbProject.Dtos.DistrictDtos
+@model List<ResultDistrictDto>
+@{
+    ViewData["Title"] = "Bölgeler";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    // Model null gelirse sayfa patlamasın; önce vitrin sırasına, sonra ada göre sırala
+    var districts = (Model ?? new List<ResultDistrictDto>())
+                    .OrderBy(x => x.SortOrder)
+                    .ThenBy(x => x.DistrictName)
+                    .ToList();
+    var tr = new CultureInfo("tr-TR");
+
+
+    // Harita: enlem ve boylamı girilmiş bölgeler
+    const int mapW = 700, mapH = 340, mapPad = 40;
+    var mapPoints = districts.Where(x => x.Latitude.HasValue && x.Longitude.HasValue).ToList();
+    double latMin = 0, latMax = 1, lngMin = 0, lngMax = 1;
+    if (mapPoints.Any())
+    {
+        latMin = mapPoints.Min(x => x.Latitude.GetValueOrDefault());
+        latMax = mapPoints.Max(x => x.Latitude.GetValueOrDefault());
+        lngMin = mapPoints.Min(x => x.Longitude.GetValueOrDefault());
+        lngMax = mapPoints.Max(x => x.Longitude.GetValueOrDefault());
+
+        // Tek bölge varsa ya da bölgeler çok yakınsa sınırları biraz genişlet (0'a bölme olmasın)
+        if (latMax - latMin < 0.01) { latMin -= 0.005; latMax += 0.005; }
+        if (lngMax - lngMin < 0.01) { lngMin -= 0.005; lngMax += 0.005; }
+    }
+}
+
+@functions {
+    // Bölge adının baş harfleri: "De Pijp" → "DP", "Oud-West" → "OW"
+    static string Initials(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "—";
+        var letters = string.Concat(name.Split(new[] { ' ', '-' }, StringSplitOptions.RemoveEmptyEntries).Select(p => p[0]));
+        letters = letters.ToUpper(new CultureInfo("tr-TR"));
+        return letters.Length > 2 ? letters[..2] : letters;
+    }
+
+    // Sadece #RRGGBB biçimindeki renkleri kabul eder; değilse varsayılan lacivert
+    static string ColorOf(string color) =>
+        !string.IsNullOrWhiteSpace(color) && System.Text.RegularExpressions.Regex.IsMatch(color, "^#[0-9A-Fa-f]{6}$")
+            ? color
+            : "#2F4254";
+
+    // SVG koordinatları her zaman noktalı yazılmalı (tr-TR ondalıkta virgül kullanır)
+    static string Num(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+}
+
+@await Component.InvokeAsync("_DistrictStyleComponentPartial")
+
+<!-- ▼▼▼ Sayfa başlığı ▼▼▼ -->
+<section class="page-head">
+    <div>
+        <h1>Bölge Yönetimi</h1>
+        <p>Amsterdam'daki hizmet bölgelerini düzenleyebilir, vitrinde öne çıkarabilir ve bölge performansını izleyebilirsiniz.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-accent" asp-action="CreateDistrict">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            Yeni Bölge
+        </a>
+    </div>
+</section>
+
+@await Component.InvokeAsync("_DistrictStatisticsComponentPartial")
+
+
+<!-- ▼▼▼ Harita ve gelir payı ▼▼▼ -->
+<section class="insights" aria-label="Bölge analizi">
+    <article class="panel">
+        <div class="panel-head"><h2>Bölge Haritası</h2><span>Düzenlemek için bir bölgeye tıklayın</span></div>
+        @if (mapPoints.Any())
+        {
+            <div class="map">
+                <svg viewBox="0 0 @mapW @mapH" role="group" aria-label="Amsterdam bölgeleri şematik harita">
+                    <defs><pattern id="dlMapGrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#DCE0E5" /></pattern></defs>
+                    <rect width="@mapW" height="@mapH" fill="url(#dlMapGrid)" />
+                    @foreach (var d in mapPoints)
+                    {
+                        // Enlem/boylamı haritadaki x/y noktasına çevir
+                        var x = mapPad + (d.Longitude.GetValueOrDefault() - lngMin) / (lngMax - lngMin) * (mapW - mapPad * 2);
+                        var y = mapPad + (latMax - d.Latitude.GetValueOrDefault()) / (latMax - latMin) * (mapH - mapPad * 2);
+                        var fill = d.IsActive ? ColorOf(d.Color) : "#C4C9D0";
+                        var statusText = d.IsActive ? "Aktif" : "Pasif";
+
+                        <a class="m-bubble" href="@Url.Action("UpdateDistrict", new { id = d.DistrictId })" aria-label="@d.DistrictName, @statusText">
+                            <title>@d.DistrictName · @statusText</title>
+                            <circle cx="@Num(x)" cy="@Num(y)" r="17" fill="@fill" opacity=".15" />
+                            <circle class="m-dot" cx="@Num(x)" cy="@Num(y)" r="11" fill="@fill" stroke="#fff" stroke-width="2" />
+                            <text x="@Num(x)" y="@Num(y + 30)" text-anchor="middle">@d.DistrictName</text>
+                        </a>
+                    }
+                </svg>
+            </div>
+            <div class="map-legend">
+                <span><i style="background:var(--navy)"></i>Aktif</span>
+                <span><i style="background:#C4C9D0"></i>Pasif</span>
+                <span>Şematik, ölçeksizdir</span>
+            </div>
+        }
+        else
+        {
+            <div class="dl-placeholder">
+                <b>Haritada gösterilecek bölge yok</b>
+                Bölgelere enlem ve boylam girildiğinde burada görünür.
+            </div>
+        }
+    </article>
+    <article class="panel">
+        <div class="panel-head"><h2>Gelir Payı</h2><span>Ödenmiş rezervasyonlar</span></div>
+        <div class="dl-placeholder">
+            <b>Henüz gelir verisi yok</b>
+            Rezervasyonlar eklendiğinde bölgelere göre gelir dağılımı burada görünecek.
+        </div>
+    </article>
+</section>
+
+<!-- ▼▼▼ Bölge listesi — Model'den gelir ▼▼▼ -->
+<section class="card" aria-labelledby="dlListTitle">
+    <div class="card-head">
+        <h2 id="dlListTitle">Tüm Bölgeler <span class="count-chip" id="dlCount">@districts.Count</span></h2>
+        @if (districts.Any())
+        {
+            <div class="seg-ctl" role="group" aria-label="Görünüm">
+                <button type="button" data-view="grid" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>Kart</button>
+                <button type="button" data-view="table" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16" /></svg>Tablo</button>
+            </div>
+        }
+    </div>
+
+    @if (!districts.Any())
+    {
+        <div class="empty">
+            <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.8-6.5-11A6.5 6.5 0 0112 3.5 6.5 6.5 0 0118.5 10c0 5.2-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg></div>
+            <h3>Henüz bölge yok</h3>
+            <p>İlk bölgeyi ekleyerek başlayın. Eklediğiniz bölgeler burada kart ve tablo olarak listelenir.</p>
+            <a class="btn btn-accent" asp-action="CreateDistrict">Yeni Bölge</a>
+        </div>
+    }
+    else
+    {
+        <form class="filters" id="dlFilters" role="search" onsubmit="return false">
+            <div class="f-field f-search">
+                <label for="dlSearch">Ara</label>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></svg>
+                <input type="search" class="input" id="dlSearch" placeholder="Bölge adı, özellik veya ulaşım" autocomplete="off" />
+            </div>
+            <div class="f-field">
+                <label for="dlStatus">Durum</label>
+                <select class="select" id="dlStatus">
+                    <option value="">Tümü</option>
+                    <option value="aktif">Aktif</option>
+                    <option value="pasif">Pasif</option>
+                </select>
+            </div>
+            <div class="f-field">
+                <label for="dlFeatured">Vitrin</label>
+                <select class="select" id="dlFeatured">
+                    <option value="">Tümü</option>
+                    <option value="1">Vitrinde</option>
+                    <option value="0">Vitrinde değil</option>
+                </select>
+            </div>
+            <div class="f-field f-sort">
+                <label for="dlSort">Sıralama</label>
+                <select class="select" id="dlSort">
+                    <option value="order">Vitrin sırası</option>
+                    <option value="name">Ad (A–Z)</option>
+                </select>
+            </div>
+            <div class="f-actions">
+                <button type="button" class="btn btn-ghost" id="dlClear">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    Temizle
+                </button>
+            </div>
+        </form>
+
+        <!-- Kart görünümü -->
+        <div class="region-grid" id="dlGrid">
+            @foreach (var d in districts)
+            {
+                var color = ColorOf(d.Color);
+                var tags = d.Tags ?? new List<string>();
+                var badgeClass = d.IsActive ? "b-ok" : "b-done";
+                var badgeText = d.IsActive ? "Aktif" : "Pasif";
+                var searchText = $"{d.DistrictName} {d.Tagline} {d.Transit} {string.Join(" ", tags)}";
+
+                <article class="region @(d.IsActive ? "" : "is-inactive")"
+                         data-item
+                         data-name="@d.DistrictName"
+                         data-search="@searchText"
+                         data-status="@(d.IsActive ? "aktif" : "pasif")"
+                         data-featured="@(d.IsFeatured ? "1" : "0")"
+                         data-order="@d.SortOrder">
+                    <div class="rg-cover" style="--rg:@color">
+                        <svg class="rg-waves" viewBox="0 0 260 90" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M0 34c18-10 34-10 52 0s34 10 52 0 34-10 52 0 34 10 52 0 34-10 52 0" /><path d="M0 56c18-10 34-10 52 0s34 10 52 0 34-10 52 0 34 10 52 0 34-10 52 0" opacity=".7" /><path d="M0 78c18-10 34-10 52 0s34 10 52 0 34-10 52 0 34 10 52 0 34-10 52 0" opacity=".45" /></svg>
+                        <span class="rg-mono" aria-hidden="true">@Initials(d.DistrictName)</span>
+                        <div class="rg-top">
+                            <span class="badge @badgeClass">@badgeText</span>
+                            @if (d.IsFeatured)
+                            {
+                                <span class="rg-feat"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg>Vitrinde</span>
+                            }
+                        </div>
+                        <div class="rg-title">
+                            <h3>@d.DistrictName</h3>
+                            <p>@(string.IsNullOrWhiteSpace(d.Tagline) ? "Kısa tanım eklenmemiş" : d.Tagline)</p>
+                        </div>
+                    </div>
+                    <div class="rg-body">
+                        @* Konaklama, Rezervasyon, Gelir ve Puan: House, Reservation ve Review eklenince doldurulacak *@
+                        <div class="rg-metrics">
+                            <div class="rg-metric"><span>Konaklama</span><b><span class="na">—</span></b></div>
+                            <div class="rg-metric"><span>Rezervasyon</span><b><span class="na">—</span></b></div>
+                            <div class="rg-metric"><span>Gelir</span><b><span class="na">—</span></b></div>
+                            <div class="rg-metric"><span>Puan</span><b><span class="na">—</span></b></div>
+                        </div>
+                        @if (tags.Any())
+                        {
+                            <div class="tags">
+                                @foreach (var tag in tags.Take(4))
+                                {
+                                    <span class="chip">@tag</span>
+                                }
+                            </div>
+                        }
+                        <div class="rg-foot">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.8-6.5-11A6.5 6.5 0 0112 3.5 6.5 6.5 0 0118.5 10c0 5.2-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>
+                            <b>@(d.DistanceKm.ToString("0.#", tr)) km</b>
+                            <span>· @(string.IsNullOrWhiteSpace(d.Transit) ? "Ulaşım bilgisi yok" : d.Transit)</span>
+                        </div>
+                        <div class="dl-actions">
+                            <a class="dl-btn" asp-action="UpdateDistrict" asp-route-id="@d.DistrictId">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.8 2.8 0 00-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+                                Düzenle
+                            </a>
+                            <a class="dl-btn is-danger" asp-action="DeleteDistrict" asp-route-id="@d.DistrictId" data-confirm="@d.DistrictName">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></svg>
+                                Sil
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+
+        <!-- Tablo görünümü -->
+        <div class="table-wrap" id="dlTableWrap" hidden>
+            <table class="table is-ready">
+                <thead>
+                    <tr>
+                        <th scope="col">Bölge</th>
+                        <th scope="col">Durum</th>
+                        <th scope="col" class="t-center">Konaklama</th>
+                        <th scope="col" class="t-right">Ort. Gecelik</th>
+                        <th scope="col" class="t-center">Rezervasyon</th>
+                        <th scope="col" class="t-right">Gelir</th>
+                        <th scope="col">Puan</th>
+                        <th scope="col" class="t-right">Merkeze</th>
+                        <th scope="col" class="t-center">Vitrin</th>
+                        <th scope="col" class="t-center"><span class="sr-only">İşlemler</span></th>
+                    </tr>
+                </thead>
+                <tbody id="dlTbody">
+                    @foreach (var d in districts)
+                    {
+                        var color = ColorOf(d.Color);
+                        var tags = d.Tags ?? new List<string>();
+                        var swatchStyle = d.IsActive ? $"background:{color}" : $"background:{color};filter:grayscale(.9)";
+                        var badgeClass = d.IsActive ? "b-ok" : "b-done";
+                        var badgeText = d.IsActive ? "Aktif" : "Pasif";
+                        var searchText = $"{d.DistrictName} {d.Tagline} {d.Transit} {string.Join(" ", tags)}";
+
+                        <tr data-item
+                            data-href="@Url.Action("UpdateDistrict", new { id = d.DistrictId })"
+                            data-name="@d.DistrictName"
+                            data-search="@searchText"
+                            data-status="@(d.IsActive ? "aktif" : "pasif")"
+                            data-featured="@(d.IsFeatured ? "1" : "0")"
+                            data-order="@d.SortOrder">
+                            <td>
+                                <div class="t-region">
+                                    <span class="t-swatch" style="@swatchStyle">@Initials(d.DistrictName)</span>
+                                    <div class="two-line"><b>@d.DistrictName</b><small>@d.Tagline</small></div>
+                                </div>
+                            </td>
+                            <td><span class="badge @badgeClass">@badgeText</span></td>
+                            @* Konaklama, Ort. Gecelik, Rezervasyon, Gelir ve Puan: ilgili modüller eklenince doldurulacak *@
+                            <td class="t-center num"><span class="na">—</span></td>
+                            <td class="t-right num"><span class="na">—</span></td>
+                            <td class="t-center num"><span class="na">—</span></td>
+                            <td class="t-right num"><span class="na">—</span></td>
+                            <td><span class="na">—</span></td>
+                            <td class="t-right num">@(d.DistanceKm.ToString("0.#", tr)) km</td>
+                            <td class="t-center">
+                                @if (d.IsFeatured)
+                                {
+                                    <span class="feat-dot" title="Vitrinde"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg></span>
+                                }
+                                else
+                                {
+                                    <span class="na">—</span>
+                                }
+                            </td>
+                            <td class="t-center">
+                                <div class="dl-row-actions">
+                                    <a class="dl-icon-btn" asp-action="UpdateDistrict" asp-route-id="@d.DistrictId" title="Düzenle" aria-label="@d.DistrictName bölgesini düzenle">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.8 2.8 0 00-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+                                    </a>
+                                    <a class="dl-icon-btn is-danger" asp-action="DeleteDistrict" asp-route-id="@d.DistrictId" data-confirm="@d.DistrictName" title="Sil" aria-label="@d.DistrictName bölgesini sil">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></svg>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Filtreye uyan bölge yoksa -->
+        <div class="empty" id="dlNoMatch" hidden>
+            <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2M8.5 11h5" /></svg></div>
+            <h3>Bölge bulunamadı</h3>
+            <p>Arama ve filtre kriterlerinizi değiştirerek tekrar deneyebilirsiniz.</p>
+            <button type="button" class="btn btn-dark" data-dl-clear>Filtreleri Temizle</button>
+        </div>
+    }
+</section>
+
+@await Component.InvokeAsync("_DistrictScriptComponentPartial")

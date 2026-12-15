@@ -33,6 +33,11 @@ namespace AirbnbProject.Services.Concrete
             await _districtCollection.DeleteOneAsync(x => x.DistrictId == id);
         }
 
+        public async Task<long> GetActiveDistrictCountAsync()
+        {
+            return await _districtCollection.CountDocumentsAsync(x => x.IsActive == true);
+        }
+
         public async Task<List<ResultDistrictDto>> GetAllDistrictsAsync()
         {
             var values = await _districtCollection.Find(x => true).ToListAsync();
@@ -45,10 +50,31 @@ namespace AirbnbProject.Services.Concrete
             return _mapper.Map<GetByIdDistrictDto>(value);
         }
 
+        public async Task<long> GetFeaturedDistrictCountAsync()
+        {
+            return await _districtCollection.CountDocumentsAsync(x => x.IsFeatured == true);
+        }
+
+        public async Task<long> GetPassiveDistrictCountAsync()
+        {
+            return await _districtCollection.CountDocumentsAsync(x => x.IsActive == false);
+        }
+
+        public async Task<long> GetTotalDistrictCountAsync()
+        {
+            return await _districtCollection.CountDocumentsAsync(x => true);
+        }
+
         public async Task UpdateDistrictAsync(UpdateDistrictDto updateDistrictDto)
         {
             var value = _mapper.Map<District>(updateDistrictDto);
             await _districtCollection.ReplaceOneAsync(x => x.DistrictId == value.DistrictId, value);
+        }
+
+        public async Task<string> GetFeaturedDistrictNamesAsync()
+        {
+            var values = await _districtCollection.Find(x => x.IsFeatured == true).ToListAsync();
+            return string.Join(", ", values.Select(x => x.DistrictName));
         }
     }
 }

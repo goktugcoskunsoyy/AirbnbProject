@@ -1,0 +1,25 @@
+﻿using AirbnbProject.Services.Abstract;
+using Microsoft.AspNetCore.Mvc;
+
+namespace AirbnbProject.ViewComponents.DistrictViewComponents
+{
+    public class _DistrictStatisticsComponentPartial : ViewComponent
+    {
+        private readonly IDistrictService _districtService;
+
+        public _DistrictStatisticsComponentPartial(IDistrictService districtService)
+        {
+            _districtService = districtService;
+        }
+
+        public async Task<IViewComponentResult> InvokeAsync()
+        {
+            ViewBag.TotalDistrictCount = await _districtService.GetTotalDistrictCountAsync();
+            ViewBag.ActiveDistrictCount = await _districtService.GetActiveDistrictCountAsync();
+            ViewBag.PassiveDistrictCount = await _districtService.GetPassiveDistrictCountAsync();
+            ViewBag.FeaturedDistrictCount = await _districtService.GetFeaturedDistrictCountAsync();
+            ViewBag.FeaturedDistrictNames = await _districtService.GetFeaturedDistrictNamesAsync();
+            return View();
+        }
+    }
+}

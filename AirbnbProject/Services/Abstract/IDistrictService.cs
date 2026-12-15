@@ -9,5 +9,10 @@ namespace AirbnbProject.Services.Abstract
         Task CreateDistrictAsync(CreateDistrictDto createDistrictDto);
         Task UpdateDistrictAsync(UpdateDistrictDto updateDistrictDto);
         Task DeleteDistrictAsync(string id);
+        Task<long> GetTotalDistrictCountAsync();
+        Task<long> GetActiveDistrictCountAsync();
+        Task<long> GetPassiveDistrictCountAsync();
+        Task<long> GetFeaturedDistrictCountAsync();
+        Task<string> GetFeaturedDistrictNamesAsync();
     }
 }
