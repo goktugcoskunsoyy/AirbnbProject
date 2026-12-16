@@ -36,6 +36,9 @@ namespace AirbnbProject.Mapping
             CreateMap<Review, GetByIdReviewDto>().ReverseMap();
 
             CreateMap<AppUser, CreateAppUserDto>().ReverseMap();
+            CreateMap<AppUser, UpdateAppUserDto>().ReverseMap();
+            CreateMap<AppUser, ResultAppUserDto>().ReverseMap();
+            CreateMap<AppUser, GetByIdAppUserDto>().ReverseMap();
 
             CreateMap<Review, ResultReviewWithAppUsersDto>().ForMember(x => x.FirstName, opt => opt.Ignore()).ForMember(x => x.LastName, opt => opt.Ignore());
 

@@ -21,8 +21,10 @@ namespace AirbnbProject.Entitites
         public int GuestCount { get; set; }
 
         public decimal TotalPrice { get; set; }
+        public decimal PricePerNight { get; set; }
 
         public string ReservationStatus { get; set; } = "Pending";
+        public string PaymentStatus { get; set; } = "Pending";
 
         public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 

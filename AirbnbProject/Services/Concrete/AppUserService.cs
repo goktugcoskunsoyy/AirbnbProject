@@ -1,4 +1,5 @@
 ﻿using AirbnbProject.Dtos.AppUserDtos;
+using AirbnbProject.Dtos.CategoryDtos;
 using AirbnbProject.Entitites;
 using AirbnbProject.Services.Abstract;
 using AirbnbProject.Settings;
@@ -23,6 +24,29 @@ namespace AirbnbProject.Services.Concrete
         {
            var value = _mapper.Map<AppUser>(createAppUserDto);
             await _appUserCollection.InsertOneAsync(value);
+        }
+
+        public async Task DeleteAppUserAsync(string id)
+        {
+            await _appUserCollection.DeleteOneAsync(x => x.AppUserId == id);
+        }
+
+        public async Task<List<ResultAppUserDto>> GetAllAppUserAsync()
+        {
+            var values = await _appUserCollection.Find(x => true).ToListAsync();
+            return _mapper.Map<List<ResultAppUserDto>>(values);
+        }
+
+        public async Task<GetByIdAppUserDto> GetByIdAppUserAsync(string id)
+        {
+            var value = await _appUserCollection.Find(x => x.AppUserId == id).FirstOrDefaultAsync();
+            return _mapper.Map<GetByIdAppUserDto>(value);
+        }
+
+        public async Task UpdateAppUserAsync(UpdateAppUserDto updateAppUserDto)
+        {
+            var value = _mapper.Map<AppUser>(updateAppUserDto);
+            await _appUserCollection.ReplaceOneAsync(x => x.AppUserId == value.AppUserId, value);
         }
     }
 }
