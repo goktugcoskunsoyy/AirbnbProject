@@ -1,0 +1,492 @@
+﻿@using AirbnbProject.Dtos.CategoryDtos
+@using AirbnbProject.Dtos.DistrictDtos
+@using AirbnbProject.Dtos.AmenityDtos
+@model AirbnbProject.Dtos.HouseDtos.CreateHouseDto
+
+@{
+    ViewData["Title"] = "Yeni Konaklama";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    // Controller'dan ViewBag ile gelen listeler (null gelirse boş liste kullanılır)
+    var categories = ViewBag.Categories as List<ResultCategoryDto> ?? new List<ResultCategoryDto>();
+    var districts = ViewBag.Districts as List<ResultDistrictDto> ?? new List<ResultDistrictDto>();
+    var amenities = ViewBag.Amenities as List<ResultAmenityDto> ?? new List<ResultAmenityDto>();
+
+    // Sayı alanları: Name → DTO'daki property adı
+    var counts = new (string Name, string Label, int Value, int Min)[]
+    {
+        ("GuestCapacity", "Misafir",     Model?.GuestCapacity ?? 1, 1),
+        ("BedroomCount",  "Yatak odası", Model?.BedroomCount ?? 1,  0),
+        ("BedCount",      "Yatak",       Model?.BedCount ?? 1,      0),
+        ("BathroomCount", "Banyo",       Model?.BathroomCount ?? 1, 0),
+        ("SquareMeters",  "Metrekare",   Model?.SquareMeters ?? 0,  0)
+    };
+
+    var isActive = Model?.IsActive ?? true;       // Yeni konaklama varsayılan olarak aktif gelir
+    var isFeatured = Model?.IsFeatured ?? false;
+}
+
+@await Component.InvokeAsync("_CreateCategoryStyleComponentPartial")
+
+<style>
+    /* =====================================================================
+                       [CSS] CreateHouse — CreateCategory stillerine ek olarak
+                       ===================================================================== */
+    .hc-grid {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 16px
+    }
+
+        .hc-grid.is-two {
+            grid-template-columns: repeat(2,minmax(0,1fr))
+        }
+
+        .hc-grid .cc-field {
+            margin-top: 0
+        }
+
+        .cc-field + .hc-grid, .hc-grid + .cc-field {
+            margin-top: 16px
+        }
+
+    .cc-field .select {
+        width: 100%
+    }
+
+    /* Olanak seçimi */
+    .hc-group + .hc-group {
+        margin-top: 14px
+    }
+
+    .hc-group b {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted)
+    }
+
+    .hc-amenities {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px
+    }
+
+    .hc-amenity {
+        position: relative;
+        cursor: pointer
+    }
+
+        .hc-amenity input {
+            position: absolute;
+            opacity: 0;
+            width: 1px;
+            height: 1px
+        }
+
+        .hc-amenity span {
+            display: inline-flex;
+            align-items: center;
+            height: 34px;
+            padding: 0 14px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: #fff;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: #4B5563;
+            transition: border-color .15s,background .15s,color .15s
+        }
+
+        .hc-amenity input:checked + span {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            color: var(--accent-dark);
+            font-weight: 600
+        }
+
+        .hc-amenity input:focus-visible + span {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px
+        }
+
+    /* Önizleme görseli */
+    .hc-cover {
+        position: relative;
+        height: 170px;
+        margin-bottom: 14px;
+        border-radius: var(--radius);
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        background: #F1F3F6;
+        color: #A0A7B2
+    }
+
+        .hc-cover svg {
+            width: 32px;
+            height: 32px
+        }
+
+        .hc-cover img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover
+        }
+
+    @@media (max-width:760px) {
+        .hc-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr))
+        }
+
+            .hc-grid.is-two {
+                grid-template-columns: 1fr
+            }
+    }
+</style>
+
+<!-- ▼▼▼ Sayfa başlığı ▼▼▼ -->
+<section class="page-head">
+    <div>
+        <h1>Yeni Konaklama</h1>
+        <p>Misafirlere sunulacak yeni bir konaklama ekleyin. Önizleme sağ tarafta anlık güncellenir.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" asp-action="HouseList">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
+            Konaklama Listesi
+        </a>
+    </div>
+</section>
+
+<div class="cc-grid">
+
+    <!-- ▼▼▼ Form ▼▼▼ -->
+    <form class="card" asp-action="CreateHouse" method="post" id="houseForm" novalidate>
+        <div asp-validation-summary="ModelOnly" style="margin:20px 22px 0"></div>
+
+        <!-- Temel bilgiler -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>Temel bilgiler</h2>
+                <p>Başlık ve açıklama, misafirlerin gördüğü konaklama sayfasında kullanılır.</p>
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="Title">Başlık<span class="req">*</span></label>
+                <input asp-for="Title" class="input" placeholder="Örn. Göl manzaralı aydınlık daire" maxlength="80" required autocomplete="off" />
+                <div class="cc-hint-row">
+                    <span asp-validation-for="Title"></span>
+                    <span class="cc-counter" data-counter-for="Title" data-max="80">0/80</span>
+                </div>
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="Description">Açıklama</label>
+                <textarea asp-for="Description" placeholder="Örn. Merkeze yürüme mesafesinde, balkonlu ve sessiz bir daire." maxlength="1000"></textarea>
+                <div class="cc-hint-row">
+                    <span asp-validation-for="Description"></span>
+                    <span class="cc-counter" data-counter-for="Description" data-max="1000">0/1000</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kategori ve konum -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>Kategori ve konum</h2>
+            </div>
+
+            <div class="hc-grid is-two">
+                <div class="cc-field">
+                    <label asp-for="CategoryId">Kategori<span class="req">*</span></label>
+                    <select asp-for="CategoryId" class="select">
+                        <option value="">Kategori seçin</option>
+                        @foreach (var item in categories.Where(x => x.IsActive))
+                        {
+                            <option value="@item.CategoryId">@item.CategoryName</option>
+                        }
+                    </select>
+                    <div class="cc-hint-row"><span asp-validation-for="CategoryId"></span></div>
+                </div>
+
+                <div class="cc-field">
+                    <label asp-for="DistrictId">Semt<span class="req">*</span></label>
+                    <select asp-for="DistrictId" class="select">
+                        <option value="">Semt seçin</option>
+                        @foreach (var item in districts.Where(x => x.IsActive))
+                        {
+                            <option value="@item.DistrictId">@item.DistrictName</option>
+                        }
+                    </select>
+                    <div class="cc-hint-row"><span asp-validation-for="DistrictId"></span></div>
+                </div>
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="Address">Adres</label>
+                <input asp-for="Address" class="input" placeholder="Örn. Götgatan 12, 118 46 Stockholm" maxlength="150" autocomplete="off" />
+            </div>
+        </div>
+
+        <!-- Kapasite ve fiyat -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>Kapasite ve fiyat</h2>
+            </div>
+
+            <div class="hc-grid">
+                @foreach (var count in counts)
+                {
+                    <div class="cc-field">
+                        <label for="@count.Name">@count.Label</label>
+                        <input type="number" id="@count.Name" name="@count.Name" value="@count.Value" min="@count.Min" step="1" class="input" />
+                        <div class="cc-hint-row"></div>
+                    </div>
+                }
+
+                <!-- type="number": asp-for __Invariant ekler, "1250.5" sunucuda doğru okunur -->
+                <div class="cc-field">
+                    <label asp-for="PricePerNight">Gecelik fiyat (€)<span class="req">*</span></label>
+                    <input asp-for="PricePerNight" type="number" step="any" min="0" class="input" placeholder="Örn. 1250" />
+                    <div class="cc-hint-row"><span asp-validation-for="PricePerNight"></span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Görseller -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>Görseller</h2>
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="ImageUrl">Kapak görseli</label>
+                <input asp-for="ImageUrl" class="input" placeholder="https://..." autocomplete="off" />
+            </div>
+
+            <div class="cc-field">
+                <label for="imagesText">Diğer görseller</label>
+                <textarea id="imagesText" placeholder="https://..."></textarea>
+                <div class="cc-hint-row"><span>Her satıra bir görsel adresi yazın.</span></div>
+            </div>
+        </div>
+
+        <!-- Olanaklar -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>Olanaklar</h2>
+                <p>Konaklamada bulunan olanakları seçin.</p>
+            </div>
+
+            @if (!amenities.Any(x => x.IsActive))
+            {
+                <p style="color:var(--muted)">Aktif olanak yok. <a asp-controller="Amenity" asp-action="CreateAmenity" style="color:var(--accent-dark);font-weight:600">Olanak ekleyin</a>.</p>
+            }
+            @foreach (var group in amenities.Where(x => x.IsActive).GroupBy(x => x.GroupName))
+            {
+                <div class="hc-group">
+                    <b>@(string.IsNullOrWhiteSpace(group.Key) ? "Diğer" : group.Key)</b>
+                    <div class="hc-amenities">
+                        @foreach (var item in group)
+                        {
+                            <label class="hc-amenity">
+                                <input type="checkbox" name="AmenityIds" value="@item.AmenityId" />
+                                <span>@item.AmenityName</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Durum -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>Yayın durumu</h2>
+            </div>
+            <label class="cc-switch" for="IsFeatured">
+                <span>
+                    <b>Öne çıkan konaklama</b>
+                    <small>Konaklama, öne çıkanlar arasında gösterilir.</small>
+                </span>
+                <span class="cc-toggle">
+                    <input type="checkbox" id="IsFeatured" name="IsFeatured" value="true" checked="@isFeatured" />
+                    <span aria-hidden="true"></span>
+                </span>
+            </label>
+            <input type="hidden" name="IsFeatured" value="false" />
+
+            <label class="cc-switch" for="IsActive" style="margin-top:12px">
+                <span>
+                    <b id="activeTitle">@(isActive ? "Aktif" : "Pasif")</b>
+                    <small id="activeHint">@(isActive ? "Konaklama misafirlere hemen gösterilir." : "Konaklama kaydedilir ancak misafirlere gösterilmez.")</small>
+                </span>
+                <span class="cc-toggle">
+                    <input type="checkbox" id="IsActive" name="IsActive" value="true" checked="@isActive" />
+                    <span aria-hidden="true"></span>
+                </span>
+            </label>
+            <!-- Checkbox işaretli değilse "false" gönderilir -->
+            <input type="hidden" name="IsActive" value="false" />
+        </div>
+
+        <div class="cc-actions">
+            <a class="btn btn-ghost" asp-action="HouseList">Vazgeç</a>
+            <button type="submit" class="btn btn-accent" id="saveBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                Konaklamayı Kaydet
+            </button>
+        </div>
+    </form>
+
+    <!-- ▼▼▼ Önizleme ▼▼▼ -->
+    <aside class="cc-side" aria-label="Önizleme">
+        <section class="card">
+            <div class="card-head"><h2>Önizleme</h2><span class="meta">Misafir görünümü</span></div>
+            <div class="cc-preview">
+                <div class="hc-cover">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="M20.5 15.5l-4.5-4.5-8 8.5" /></svg>
+                    <img id="pvImage" alt="" hidden />
+                </div>
+                <div class="cc-pv-body">
+                    <h3 id="pvTitle"></h3>
+                    <p id="pvPlace"></p>
+                    <p id="pvCapacity"></p>
+                    <p id="pvPrice"></p>
+                    <span class="badge" id="pvStatus"></span>
+                    <span class="badge b-wait" id="pvFeatured" hidden>Öne çıkan</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="card cc-tips">
+            <h2>İpuçları</h2>
+            <ul>
+                <li>Başlıkta konaklamanın en güçlü özelliğini belirtin.</li>
+                <li>Kapak görseli için yatay bir fotoğraf seçin.</li>
+                <li>Pasif konaklamalar listede kalır, misafirlere gösterilmez.</li>
+            </ul>
+        </section>
+    </aside>
+</div>
+
+<script>
+    (function () {
+        "use strict";
+        var form = document.getElementById("houseForm");
+        if (!form) return;
+
+        function field(name) { return form.querySelector('[name="' + name + '"]'); }
+
+        var titleInput = field("Title");
+        var categoryInput = field("CategoryId");
+        var districtInput = field("DistrictId");
+        var guestInput = field("GuestCapacity");
+        var priceInput = field("PricePerNight");
+        var imageInput = field("ImageUrl");
+        var imagesText = document.getElementById("imagesText");
+        var activeInput = document.getElementById("IsActive");
+        var featuredInput = document.getElementById("IsFeatured");
+        var pvImage = document.getElementById("pvImage");
+
+        function setText(el, value, placeholder) {
+            el.textContent = value || placeholder;
+            el.classList.toggle("cc-placeholder", !value);
+        }
+
+        function selectedText(select) {
+            return select.value ? select.options[select.selectedIndex].text : "";
+        }
+
+        function updateCounters() {
+            document.querySelectorAll("[data-counter-for]").forEach(function (c) {
+                var max = Number(c.getAttribute("data-max"));
+                var len = field(c.getAttribute("data-counter-for")).value.length;
+                c.textContent = len + "/" + max;
+                c.classList.toggle("is-near", len >= max * 0.9);
+            });
+        }
+
+        // Görsel yüklenirse göster, adres hatalıysa gizle
+        pvImage.addEventListener("load", function () { pvImage.hidden = false; });
+        pvImage.addEventListener("error", function () { pvImage.hidden = true; });
+
+        function updateImage() {
+            var url = imageInput.value.trim();
+            if (url === (pvImage.getAttribute("src") || "")) return;
+            pvImage.hidden = true;
+            if (url) pvImage.src = url; else pvImage.removeAttribute("src");
+        }
+
+        function updatePreview() {
+            setText(document.getElementById("pvTitle"), titleInput.value.trim(), "Konaklama başlığı");
+            setText(document.getElementById("pvPlace"),
+                [selectedText(districtInput), selectedText(categoryInput)].filter(Boolean).join(" · "), "Semt ve kategori seçilmedi");
+            document.getElementById("pvCapacity").textContent =
+                (guestInput.value || 0) + " misafir · " + (field("BedroomCount").value || 0) + " oda · "
+                + (field("BedCount").value || 0) + " yatak · " + (field("BathroomCount").value || 0) + " banyo";
+            setText(document.getElementById("pvPrice"),
+                priceInput.value ? Number(priceInput.value).toLocaleString("tr-TR") + " € / gece" : "", "Fiyat girilmedi");
+                  var on = activeInput.checked;
+            var badge = document.getElementById("pvStatus");
+            badge.className = "badge " + (on ? "b-ok" : "b-done");
+            badge.textContent = on ? "Aktif" : "Pasif";
+            document.getElementById("activeTitle").textContent = on ? "Aktif" : "Pasif";
+            document.getElementById("activeHint").textContent = on
+                ? "Konaklama misafirlere hemen gösterilir."
+                : "Konaklama kaydedilir ancak misafirlere gösterilmez.";
+            document.getElementById("pvFeatured").hidden = !featuredInput.checked;
+
+            updateImage();
+            updateCounters();
+        }
+
+        form.addEventListener("input", updatePreview);
+        form.addEventListener("change", updatePreview);
+
+        // Basit istemci doğrulaması + çift gönderimi engelleme
+        form.addEventListener("submit", function (e) {
+            var errors = [];
+            if (!titleInput.value.trim()) errors.push({ el: titleInput, msg: "Başlık zorunludur." });
+            if (!categoryInput.value) errors.push({ el: categoryInput, msg: "Lütfen bir kategori seçin." });
+            if (!districtInput.value) errors.push({ el: districtInput, msg: "Lütfen bir semt seçin." });
+            if (Number(guestInput.value) < 1) errors.push({ el: guestInput, msg: "En az 1 misafir olmalı." });
+            if (Number(priceInput.value) <= 0) errors.push({ el: priceInput, msg: "Fiyat 0'dan büyük olmalı." });
+
+            form.querySelectorAll(".cc-client-error").forEach(function (x) { x.remove(); });
+            form.querySelectorAll(".input-validation-error").forEach(function (x) { x.classList.remove("input-validation-error"); });
+
+            if (errors.length) {
+                e.preventDefault();
+                errors.forEach(function (err) {
+                    var msg = document.createElement("span");
+                    msg.className = "field-validation-error cc-client-error";
+                    msg.textContent = err.msg;
+                    err.el.classList.add("input-validation-error");
+                    err.el.closest(".cc-field").querySelector(".cc-hint-row").prepend(msg);
+                });
+                errors[0].el.focus();
+                return;
+            }
+
+            // Görseller List<string> olarak bağlansın diye her satır ayrı bir "Images" input'u olarak gönderilir
+            imagesText.value.split("\n").map(function (t) { return t.trim(); }).filter(Boolean).forEach(function (t) {
+                var hidden = document.createElement("input");
+                hidden.type = "hidden";
+                hidden.name = "Images";
+                hidden.value = t;
+                form.appendChild(hidden);
+            });
+
+            var btn = document.getElementById("saveBtn");
+            btn.disabled = true;
+            btn.lastChild.textContent = " Kaydediliyor…";
+        });
+
+        updatePreview();
+    })();
+</script>

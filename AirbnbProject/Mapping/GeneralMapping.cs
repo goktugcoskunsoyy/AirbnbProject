@@ -23,6 +23,7 @@ namespace AirbnbProject.Mapping
             CreateMap<House, UpdateHouseDto>().ReverseMap();
             CreateMap<House, ResultHouseDto>().ReverseMap();
             CreateMap<House, GetByIdHouseDto>().ReverseMap();
+            CreateMap<House, ResultHouseWithCategoryDistrictDto>().ForMember(x => x.CategoryName, opt => opt.Ignore()).ForMember(x => x.DistrictName, opt => opt.Ignore());
 
             CreateMap<City , CreateCityDto>().ReverseMap();
             CreateMap<City , UpdateCityDto>().ReverseMap();

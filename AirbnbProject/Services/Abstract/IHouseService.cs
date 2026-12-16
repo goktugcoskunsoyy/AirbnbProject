@@ -9,5 +9,6 @@ namespace AirbnbProject.Services.Abstract
         Task CreateHouseAsync(CreateHouseDto createHouseDto);
         Task UpdateHouseAsync(UpdateHouseDto updateHouseDto);
         Task DeleteHouseAsync(string id);
+        Task<List<ResultHouseWithCategoryDistrictDto>> GetAllHousesWithCategoryDistrictAsync();
     }
 }
