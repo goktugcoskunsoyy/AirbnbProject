@@ -6,10 +6,11 @@ namespace AirbnbProject.ViewComponents.DistrictViewComponents
     public class _DistrictStatisticsComponentPartial : ViewComponent
     {
         private readonly IDistrictService _districtService;
-
-        public _DistrictStatisticsComponentPartial(IDistrictService districtService)
+        private readonly IHouseService _houseService;
+        public _DistrictStatisticsComponentPartial(IDistrictService districtService, IHouseService houseService)
         {
             _districtService = districtService;
+            _houseService = houseService;
         }
 
         public async Task<IViewComponentResult> InvokeAsync()
@@ -19,6 +20,9 @@ namespace AirbnbProject.ViewComponents.DistrictViewComponents
             ViewBag.PassiveDistrictCount = await _districtService.GetPassiveDistrictCountAsync();
             ViewBag.FeaturedDistrictCount = await _districtService.GetFeaturedDistrictCountAsync();
             ViewBag.FeaturedDistrictNames = await _districtService.GetFeaturedDistrictNamesAsync();
+
+            ViewBag.ActiveHouseCount = await _houseService.GetActiveHouseCountAsync();
+            ViewBag.AverageHousesPrice = await _houseService.GetAveragePricePerNightAsync();
             return View();
         }
     }

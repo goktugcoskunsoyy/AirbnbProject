@@ -36,6 +36,11 @@ namespace AirbnbProject.Services.Concrete
             await _houseCollection.DeleteOneAsync(x=>x.HouseId==id);
         }
 
+        public async Task<long> GetActiveHouseCountAsync()
+        {
+            return await _houseCollection.CountDocumentsAsync(x => x.IsActive == true);
+        }
+
         public async Task<List<ResultHouseDto>> GetAllHouseAsync()
         {
             var values = await _houseCollection.Find(x=>true).ToListAsync();
@@ -60,6 +65,13 @@ namespace AirbnbProject.Services.Concrete
             }
 
             return values;
+        }
+
+        public async Task<decimal> GetAveragePricePerNightAsync()
+        {
+            var values = await _houseCollection.Find(x => x.IsActive == true).ToListAsync();
+            if (values.Count == 0) return 0;
+            return Math.Round(values.Average(x => x.PricePerNight), 0);
         }
 
         public async Task<GetByIdHouseDto> GetHouseByIdAsync(string id)

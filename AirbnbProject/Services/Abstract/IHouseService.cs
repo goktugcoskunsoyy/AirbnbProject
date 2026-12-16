@@ -10,5 +10,7 @@ namespace AirbnbProject.Services.Abstract
         Task UpdateHouseAsync(UpdateHouseDto updateHouseDto);
         Task DeleteHouseAsync(string id);
         Task<List<ResultHouseWithCategoryDistrictDto>> GetAllHousesWithCategoryDistrictAsync();
+        Task<long> GetActiveHouseCountAsync();
+        Task<decimal> GetAveragePricePerNightAsync();
     }
 }
