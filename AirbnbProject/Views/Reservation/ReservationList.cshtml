@@ -1,0 +1,178 @@
+﻿@using AirbnbProject.Dtos.ReservationDtos
+@model List<ResultReservationWithHouseAppUserDto>
+@{
+    ViewData["Title"] = "Rezervasyon Listesi";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    // Model null gelirse sayfa patlamasın; en yeni rezervasyon en üstte
+    var reservations = (Model ?? new List<ResultReservationWithHouseAppUserDto>()).OrderByDescending(x => x.CreatedDate).ToList();
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+
+    // Veritabanındaki İngilizce durumun ekrandaki karşılığı ve rengi
+    (string Text, string Css) StatusOf(string status) => status switch
+    {
+        "Approved" => ("Onaylandı", "b-ok"),
+        "Completed" => ("Tamamlandı", "b-done"),
+        "Cancelled" => ("İptal Edildi", "b-cancel"),
+        _ => ("Beklemede", "b-wait")
+    };
+
+    (string Text, string Css) PaymentOf(string status) => status switch
+    {
+        "Paid" => ("Ödendi", "p-paid"),
+        "Refunded" => ("İade Edildi", "p-refund"),
+        _ => ("Beklemede", "p-wait")
+    };
+}
+
+<style>
+    /* [CSS] ReservationList — .card, .table, .badge, .pay layout CSS'inden gelir */
+    .rl2-table {
+        min-width: 1040px
+    }
+
+        .rl2-table b {
+            display: block;
+            font-weight: 600
+        }
+
+        .rl2-table small {
+            display: block;
+            font-size: 12.5px;
+            color: var(--muted)
+        }
+
+    .rl2-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px
+    }
+
+    .rl2-btn {
+        display: inline-flex;
+        align-items: center;
+        height: 34px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-s);
+        background: #fff;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--text)
+    }
+
+        .rl2-btn.is-danger {
+            color: var(--danger-tx);
+            border-color: #F2C4C2
+        }
+
+    .rl2-empty {
+        padding: 40px 20px !important;
+        text-align: center;
+        color: var(--muted)
+    }
+
+    .rl2-foot {
+        padding: 14px 20px;
+        border-top: 1px solid var(--line);
+        font-size: 13.5px;
+        color: var(--muted)
+    }
+
+    @@media (max-width:760px) {
+        .rl2-table {
+            min-width: 0
+        }
+    }
+</style>
+
+<!-- ▼▼▼ Sayfa başlığı ▼▼▼ -->
+<section class="page-head">
+    <div>
+        <h1>Rezervasyonlar</h1>
+        <p>Müşterilerin rezervasyonlarını görüntüleyin ve yönetin.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-accent" asp-action="CreateReservation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            Yeni Rezervasyon
+        </a>
+    </div>
+</section>
+
+<!-- ▼▼▼ Rezervasyon tablosu ▼▼▼ -->
+<section class="card" aria-labelledby="reservationTableTitle">
+    <div class="card-head" style="padding-bottom:16px;border-bottom:1px solid var(--line)">
+        <h2 id="reservationTableTitle">Tüm Rezervasyonlar <span class="count-chip">@reservations.Count</span></h2>
+        <span class="meta">En yeni önce</span>
+    </div>
+
+    <div class="table-wrap">
+        <table class="table rl2-table">
+            <thead>
+                <tr>
+                    <th scope="col">Müşteri</th>
+                    <th scope="col">Konaklama</th>
+                    <th scope="col">Tarih</th>
+                    <th scope="col">Tutar</th>
+                    <th scope="col">Durum</th>
+                    <th scope="col">Ödeme</th>
+                    <th scope="col" class="t-right">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!reservations.Any())
+                {
+                    <tr>
+                        <td class="rl2-empty" colspan="7">Henüz rezervasyon yok.</td>
+                    </tr>
+                }
+                @foreach (var item in reservations)
+                {
+                    var fullName = $"{item.FirstName} {item.LastName}".Trim();
+                    var nights = (item.CheckOutDate - item.CheckInDate).Days;
+                    var status = StatusOf(item.ReservationStatus);
+                    var payment = PaymentOf(item.PaymentStatus);
+                    <tr>
+                        <td data-label="Müşteri">
+                            <b>@(fullName == "" ? "Silinmiş müşteri" : fullName)</b>
+                            <small>@(item.PhoneNumber ?? "Telefon yok")</small>
+                        </td>
+                        <td data-label="Konaklama">
+                            <b>@(item.HouseTitle ?? "Silinmiş konaklama")</b>
+                            <small>@item.GuestCount kişi</small>
+                        </td>
+                        <td data-label="Tarih">
+                            <b>@item.CheckInDate.ToString("d MMM", tr) – @item.CheckOutDate.ToString("d MMM yyyy", tr)</b>
+                            <small>@nights gece</small>
+                        </td>
+                        <td data-label="Tutar">
+                            <b>@item.TotalPrice.ToString("#,##0.##", tr) €</b>
+                            <small>Gecelik @item.PricePerNight.ToString("#,##0.##", tr) €</small>
+                        </td>
+                        <td data-label="Durum"><span class="badge @status.Css">@status.Text</span></td>
+                        <td data-label="Ödeme"><span class="pay @payment.Css">@payment.Text</span></td>
+                        <td>
+                            <div class="rl2-actions">
+                                <a class="rl2-btn" asp-action="UpdateReservation" asp-route-id="@item.ReservationId">Düzenle</a>
+                                <a class="rl2-btn is-danger" asp-action="DeleteReservation" asp-route-id="@item.ReservationId" data-confirm="@fullName">Sil</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="rl2-foot">Toplam <b>@reservations.Count</b> rezervasyon</div>
+</section>
+
+<script>
+    // Sil butonları: silmeden önce onay iste
+    document.querySelectorAll("[data-confirm]").forEach(function (a) {
+        a.addEventListener("click", function (e) {
+            var name = a.getAttribute("data-confirm");
+            if (!confirm('"' + name + '" adına olan rezervasyon silinecek. Devam edilsin mi?')) e.preventDefault();
+        });
+    });
+</script>

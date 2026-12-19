@@ -1,0 +1,218 @@
+﻿@using System.Globalization
+@using AirbnbProject.Dtos.HouseDtos
+@using AirbnbProject.Dtos.AppUserDtos
+@model AirbnbProject.Dtos.ReservationDtos.GetByIdReservationDto
+
+@{
+    ViewData["Title"] = "Rezervasyonu Düzenle";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    // Controller'dan ViewBag ile gelen ev ve müşteri
+    var house = ViewBag.House as GetByIdHouseDto;
+    var appUser = ViewBag.AppUser as GetByIdAppUserDto;
+}
+
+@await Component.InvokeAsync("_CreateCategoryStyleComponentPartial")
+
+<style>
+    /* [CSS] UpdateReservation — CreateCategory stillerine ek olarak */
+    .ru-grid {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 16px
+    }
+
+        .ru-grid .cc-field {
+            margin-top: 0
+        }
+
+    .cc-field .select {
+        width: 100%
+    }
+
+    .ru-info span {
+        display: block;
+        font-size: 13px;
+        opacity: .7
+    }
+
+    .ru-info strong {
+        display: block;
+        margin-top: 4px
+    }
+
+    @@media (max-width:760px) {
+        .ru-grid {
+            grid-template-columns: 1fr
+        }
+    }
+</style>
+
+<!-- ▼▼▼ Sayfa başlığı ▼▼▼ -->
+<section class="page-head">
+    <div>
+        <h1>Rezervasyonu Düzenle</h1>
+        <p>Tarihleri, kişi sayısını ve durumları güncelleyin.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" asp-action="ReservationList">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
+            Rezervasyon Listesi
+        </a>
+    </div>
+</section>
+
+<div class="cc-grid">
+
+    <!-- ▼▼▼ Form ▼▼▼ -->
+    <form class="card" asp-action="UpdateReservation" method="post" id="updateReservationForm"
+          data-price="@Model.PricePerNight.ToString(CultureInfo.InvariantCulture)">
+
+        <!-- Ekranda görünmez ama kayıt için gerekli -->
+        <input type="hidden" asp-for="ReservationId" />
+        <input type="hidden" asp-for="HouseId" />
+        <input type="hidden" asp-for="AppUserId" />
+
+        <!-- Service'ten dönen hata mesajı -->
+        @if (ViewBag.Error != null)
+        {
+            <div class="validation-summary-errors" style="margin:20px 22px 0">@ViewBag.Error</div>
+        }
+
+        <!-- Müşteri ve konaklama (değiştirilemez) -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>Müşteri ve konaklama</h2>
+                <p>Bu bilgiler değiştirilemez.</p>
+            </div>
+
+            <div class="ru-grid">
+                <div class="ru-info">
+                    <span>Müşteri</span>
+                    <strong>@(appUser == null ? "Silinmiş müşteri" : appUser.FirstName + " " + appUser.LastName)</strong>
+                    <span>@appUser?.PhoneNumber</span>
+                </div>
+                <div class="ru-info">
+                    <span>Konaklama</span>
+                    <strong>@(house == null ? "Silinmiş konaklama" : house.Title)</strong>
+                    @if (house != null)
+                    {
+                        <span>En fazla @house.GuestCapacity kişi</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Tarih ve kişi sayısı -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>Tarih ve kişi sayısı</h2>
+                <p>Çıkış günü gece sayılmaz.</p>
+            </div>
+
+            <div class="ru-grid">
+                <div class="cc-field">
+                    <label asp-for="CheckInDate">Giriş tarihi<span class="req">*</span></label>
+                    <input asp-for="CheckInDate" type="date" class="input" required />
+                </div>
+
+                <div class="cc-field">
+                    <label asp-for="CheckOutDate">Çıkış tarihi<span class="req">*</span></label>
+                    <input asp-for="CheckOutDate" type="date" class="input" required />
+                </div>
+
+                <div class="cc-field">
+                    <label asp-for="GuestCount">Kişi sayısı<span class="req">*</span></label>
+                    <input asp-for="GuestCount" type="number" min="1" step="1" class="input" required />
+                </div>
+            </div>
+        </div>
+
+        <!-- Durumlar: value İngilizce kaydedilir, ekranda Türkçe görünür -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>Durum</h2>
+                <p>Rezervasyon ve ödeme durumu.</p>
+            </div>
+
+            <div class="ru-grid">
+                <div class="cc-field">
+                    <label asp-for="ReservationStatus">Rezervasyon durumu</label>
+                    <select asp-for="ReservationStatus" class="select">
+                        <option value="Pending">Beklemede</option>
+                        <option value="Approved">Onaylandı</option>
+                        <option value="Completed">Tamamlandı</option>
+                        <option value="Cancelled">İptal Edildi</option>
+                    </select>
+                </div>
+
+                <div class="cc-field">
+                    <label asp-for="PaymentStatus">Ödeme durumu</label>
+                    <select asp-for="PaymentStatus" class="select">
+                        <option value="Pending">Beklemede</option>
+                        <option value="Paid">Ödendi</option>
+                        <option value="Refunded">İade Edildi</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="cc-actions">
+            <a class="btn btn-ghost" asp-action="ReservationList">Vazgeç</a>
+            <button type="submit" class="btn btn-accent">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                Değişiklikleri Kaydet
+            </button>
+        </div>
+    </form>
+
+    <!-- ▼▼▼ Önizleme ▼▼▼ -->
+    <aside class="cc-side" aria-label="Önizleme">
+        <section class="card">
+            <div class="card-head"><h2>Özet</h2><span class="meta">Yeni tutar</span></div>
+            <div class="cc-preview">
+                <div class="cc-pv-body">
+                    <h3 id="ruTotal"></h3>
+                    <p id="ruCalc"></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="card cc-tips">
+            <h2>İpuçları</h2>
+            <ul>
+                <li>Gecelik fiyat, rezervasyonun yapıldığı günkü fiyattır.</li>
+                <li>Ev yeni tarihlerde doluysa değişiklik kaydedilmez.</li>
+                <li>İptal edilen rezervasyon, evin tarihlerini boşaltır.</li>
+            </ul>
+        </section>
+    </aside>
+</div>
+
+<script>
+    (function () {
+        "use strict";
+        var form = document.getElementById("updateReservationForm");
+        if (!form) return;
+
+        var price = Number(form.getAttribute("data-price"));
+        var checkIn = document.getElementById("CheckInDate");
+        var checkOut = document.getElementById("CheckOutDate");
+        var ruTotal = document.getElementById("ruTotal");
+        var ruCalc = document.getElementById("ruCalc");
+
+        // Sadece önizleme: gerçek tutarı kaydederken ReservationService hesaplar
+        function updatePreview() {
+            var nights = (new Date(checkOut.value) - new Date(checkIn.value)) / 86400000;
+            var ready = nights > 0;
+
+            ruTotal.textContent = ready ? (price * nights).toLocaleString("tr-TR") + " €" : "—";
+            ruCalc.textContent = ready
+                ? nights + " gece × " + price.toLocaleString("tr-TR") + " €"
+                : "Tarihleri kontrol edin";
+        }
+
+        form.addEventListener("input", updatePreview);
+        updatePreview();
+    })();
+</script>

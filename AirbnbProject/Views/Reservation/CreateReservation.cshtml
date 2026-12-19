@@ -1,0 +1,182 @@
+﻿@using System.Globalization
+@using AirbnbProject.Dtos.HouseDtos
+@using AirbnbProject.Dtos.AppUserDtos
+@model AirbnbProject.Dtos.ReservationDtos.CreateReservationDto
+
+@{
+    ViewData["Title"] = "Yeni Rezervasyon";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    // Controller'dan ViewBag ile gelen listeler (null gelirse boş liste kullanılır)
+    var houses = ViewBag.Houses as List<ResultHouseDto> ?? new List<ResultHouseDto>();
+    var users = ViewBag.AppUsers as List<ResultAppUserDto> ?? new List<ResultAppUserDto>();
+}
+
+@await Component.InvokeAsync("_CreateCategoryStyleComponentPartial")
+
+<style>
+    /* [CSS] CreateReservation — CreateCategory stillerine ek olarak */
+    .rc-grid {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 16px
+    }
+
+        .rc-grid .cc-field {
+            margin-top: 0
+        }
+
+    .cc-field .select {
+        width: 100%
+    }
+
+    @@media (max-width:760px) {
+        .rc-grid {
+            grid-template-columns: 1fr
+        }
+    }
+</style>
+
+<!-- ▼▼▼ Sayfa başlığı ▼▼▼ -->
+<section class="page-head">
+    <div>
+        <h1>Yeni Rezervasyon</h1>
+        <p>Bir müşteri için rezervasyon oluşturun. Toplam tutar otomatik hesaplanır.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" asp-action="ReservationList">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
+            Rezervasyon Listesi
+        </a>
+    </div>
+</section>
+
+<div class="cc-grid">
+
+    <!-- ▼▼▼ Form ▼▼▼ -->
+    <form class="card" asp-action="CreateReservation" method="post" id="reservationForm">
+
+        <!-- Service'ten dönen hata mesajı -->
+        @if (ViewBag.Error != null)
+        {
+            <div class="validation-summary-errors" style="margin:20px 22px 0">@ViewBag.Error</div>
+        }
+
+        <!-- Müşteri ve konaklama -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>Müşteri ve konaklama</h2>
+                <p>Kim, hangi evde kalacak?</p>
+            </div>
+
+            <div class="rc-grid">
+                <div class="cc-field">
+                    <label asp-for="AppUserId">Müşteri<span class="req">*</span></label>
+                    <select asp-for="AppUserId" class="select" required>
+                        <option value="">Müşteri seçin</option>
+                        @foreach (var item in users.Where(x => x.IsActive))
+                        {
+                            <option value="@item.AppUserId">@item.FirstName @item.LastName</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="cc-field">
+                    <label asp-for="HouseId">Konaklama<span class="req">*</span></label>
+                    <select asp-for="HouseId" class="select" required>
+                        <option value="">Konaklama seçin</option>
+                        @foreach (var item in houses.Where(x => x.IsActive))
+                        {
+                            <option value="@item.HouseId" data-price="@item.PricePerNight.ToString(CultureInfo.InvariantCulture)">@item.Title (en fazla @item.GuestCapacity kişi)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tarih ve kişi sayısı -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>Tarih ve kişi sayısı</h2>
+                <p>Çıkış günü gece sayılmaz.</p>
+            </div>
+
+            <div class="rc-grid">
+                <div class="cc-field">
+                    <label asp-for="CheckInDate">Giriş tarihi<span class="req">*</span></label>
+                    <input asp-for="CheckInDate" type="date" class="input" required />
+                </div>
+
+                <div class="cc-field">
+                    <label asp-for="CheckOutDate">Çıkış tarihi<span class="req">*</span></label>
+                    <input asp-for="CheckOutDate" type="date" class="input" required />
+                </div>
+
+                <div class="cc-field">
+                    <label for="GuestCount">Kişi sayısı<span class="req">*</span></label>
+                    <input type="number" id="GuestCount" name="GuestCount" value="@(Model?.GuestCount ?? 1)" min="1" step="1" class="input" required />
+                </div>
+            </div>
+        </div>
+
+        <div class="cc-actions">
+            <a class="btn btn-ghost" asp-action="ReservationList">Vazgeç</a>
+            <button type="submit" class="btn btn-accent">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                Rezervasyonu Kaydet
+            </button>
+        </div>
+    </form>
+
+    <!-- ▼▼▼ Önizleme ▼▼▼ -->
+    <aside class="cc-side" aria-label="Önizleme">
+        <section class="card">
+            <div class="card-head"><h2>Özet</h2><span class="meta">Tahmini tutar</span></div>
+            <div class="cc-preview">
+                <div class="cc-pv-body">
+                    <h3 id="pvTotal"></h3>
+                    <p id="pvCalc"></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="card cc-tips">
+            <h2>İpuçları</h2>
+            <ul>
+                <li>Ev o tarihlerde doluysa rezervasyon kaydedilmez.</li>
+                <li>Gecelik fiyat, evin bugünkü fiyatıdır.</li>
+                <li>Yeni rezervasyon "Beklemede" olarak başlar.</li>
+            </ul>
+        </section>
+    </aside>
+</div>
+
+<script>
+    (function () {
+        "use strict";
+        var form = document.getElementById("reservationForm");
+        if (!form) return;
+
+        var house = document.getElementById("HouseId");
+        var checkIn = document.getElementById("CheckInDate");
+        var checkOut = document.getElementById("CheckOutDate");
+        var pvTotal = document.getElementById("pvTotal");
+        var pvCalc = document.getElementById("pvCalc");
+
+        // Sadece önizleme: gerçek tutarı kaydederken ReservationService hesaplar
+        function updatePreview() {
+            var price = Number(house.options[house.selectedIndex].getAttribute("data-price"));
+            var nights = (new Date(checkOut.value) - new Date(checkIn.value)) / 86400000;
+            var ready = price > 0 && nights > 0;
+
+            pvTotal.textContent = ready ? (price * nights).toLocaleString("tr-TR") + " €" : "—";
+            pvCalc.textContent = ready
+                ? nights + " gece × " + price.toLocaleString("tr-TR") + " €"
+                : "Ev ve tarihleri seçin";
+        }
+
+        form.addEventListener("input", updatePreview);
+        form.addEventListener("change", updatePreview);
+        updatePreview();
+    })();
+</script>

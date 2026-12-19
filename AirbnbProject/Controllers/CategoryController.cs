@@ -52,5 +52,7 @@ namespace AirbnbProject.Controllers
             await _categoryService.UpdateCategoryAsync(updateCategoryDto);
             return RedirectToAction("CategoryList");
         }
+
+
     }
 }

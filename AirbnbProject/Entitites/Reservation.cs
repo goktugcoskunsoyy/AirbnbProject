@@ -14,8 +14,10 @@ namespace AirbnbProject.Entitites
 
         public string AppUserId { get; set; }
 
+        [BsonDateTimeOptions(DateOnly = true)]
         public DateTime CheckInDate { get; set; }
 
+        [BsonDateTimeOptions(DateOnly = true)]
         public DateTime CheckOutDate { get; set; }
 
         public int GuestCount { get; set; }
