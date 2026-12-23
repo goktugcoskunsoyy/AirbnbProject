@@ -23,6 +23,10 @@ namespace AirbnbProject.ViewComponents.DistrictViewComponents
 
             ViewBag.ActiveHouseCount = await _houseService.GetActiveHouseCountAsync();
             ViewBag.AverageHousesPrice = await _houseService.GetAveragePricePerNightAsync();
+
+            var topDistrict = await _districtService.GetTopEarningDistrictAsync();
+            ViewBag.TopDistrictName = topDistrict?.DistrictName;
+            ViewBag.TopDistrictRevenue = topDistrict?.TotalRevenue ?? 0;
             return View();
         }
     }

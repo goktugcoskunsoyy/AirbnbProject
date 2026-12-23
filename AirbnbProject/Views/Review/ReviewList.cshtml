@@ -1,12 +1,12 @@
 ﻿@using System.Globalization
 @using AirbnbProject.Dtos.ReviewDtos
-@model List<ResultReviewDto>
+@model List<ResultReviewWithAppUsersDto>
 @{
     ViewData["Title"] = "Değerlendirmeler";
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
     // Model null gelirse sayfa patlamasın
-    var reviews = (Model ?? new List<ResultReviewDto>())
+    var reviews = (Model ?? new List<ResultReviewWithAppUsersDto>())
                   .OrderByDescending(x => x.CreatedDate)
                   .ToList();
     var tr = new CultureInfo("tr-TR");
@@ -15,11 +15,20 @@
     var publishedCount = reviews.Count(x => TabOf(x) == "published");
     var pendingCount = reviews.Count(x => TabOf(x) == "pending");
     var hiddenCount = reviews.Count(x => TabOf(x) == "hidden");
+
+    // Puan dağılımı için sadece yayındaki yorumlar
+    var publishedReviews = reviews.Where(x => TabOf(x) == "published").ToList();
+    var avgRating = publishedReviews.Count == 0 ? 0 : publishedReviews.Average(x => x.Rating);
+
+    // Kategori puanları ve en beğenilen konaklamalar (controller'dan ViewBag ile gelir)
+    var categoryRatings = ViewBag.CategoryRatings as List<ResultCategoryRatingDto> ?? new List<ResultCategoryRatingDto>();
+    var topRatedHouses = ViewBag.TopRatedHouses as List<ResultTopRatedHouseDto> ?? new List<ResultTopRatedHouseDto>();
+    var lowestCategory = categoryRatings.OrderBy(x => x.AverageRating).FirstOrDefault();
 }
 
 @functions {
     // Status metnini sekme anahtarına çevirir: published / pending / hidden
-    static string TabOf(ResultReviewDto r)
+    static string TabOf(ResultReviewWithAppUsersDto r)
     {
         var s = (r.Status ?? "").Trim().ToLowerInvariant();
         if (!r.IsActive || s is "reddedildi" or "gizlendi" or "rejected") return "hidden";
@@ -68,91 +77,89 @@
     </div>
 </section>
 
-<!-- ▼▼▼ Özet kartları — ŞİMDİLİK STATİK (ileride ViewBag / ayrı bir StatsDto ile doldurulacak) ▼▼▼ -->
+<!-- ▼▼▼ Özet kartları — _ReviewStatisticsComponentPartial (ViewBag) ▼▼▼ -->
 @await Component.InvokeAsync("_ReviewStatisticsComponentPartial")
 
-<!-- ▼▼▼ Analiz panelleri — ŞİMDİLİK STATİK ▼▼▼ -->
+<!-- ▼▼▼ Analiz panelleri — gerçek veriden ▼▼▼ -->
 <section class="rl-insights" aria-label="Puan analizi">
 
     <!-- Puan dağılımı -->
     <article class="rl-panel">
-        <div class="rl-panel-head"><h2>Puan Dağılımı</h2><span class="rl-static-note">Örnek veri</span></div>
+        <div class="rl-panel-head"><h2>Puan Dağılımı</h2><span>Yayındaki yorumlar</span></div>
         <div class="rl-score">
-            <span class="rl-score-big">4,6</span>
+            <span class="rl-score-big">@avgRating.ToString("0.0", tr)</span>
             <div>
-                <span class="rl-stars is-lg" aria-label="5 üzerinden 4,6">
+                <span class="rl-stars is-lg" aria-label="5 üzerinden @avgRating.ToString("0.0", tr)">
                     @for (var i = 1; i <= 5; i++)
                     {
-                        <svg class="@(i <= 4 ? "on" : "off")" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg>
+                        <svg class="@(i <= Math.Round(avgRating) ? "on" : "off")" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg>
                     }
                 </span>
-                <small>128 yayındaki değerlendirme</small>
+                <small>@publishedCount yayındaki değerlendirme</small>
             </div>
         </div>
         <div class="rl-dist">
-            @{
-                // Statik dağılım: puan → yorum sayısı
-                var dist = new[] { (5, 84), (4, 30), (3, 9), (2, 3), (1, 2) };
-                var distMax = dist.Max(d => d.Item2);
-            }
-            @foreach (var (stars, count) in dist)
+            @for (var stars = 5; stars >= 1; stars--)
             {
+                var count = publishedReviews.Count(x => x.Rating == stars);
+                var width = publishedCount == 0 ? 0 : count * 100 / publishedCount;
                 <div class="rl-dist-row">
                     <b>@stars <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg></b>
-                    <span class="rl-bar"><i style="width:@((count * 100 / distMax).ToString(CultureInfo.InvariantCulture))%"></i></span>
+                    <span class="rl-bar"><i style="width:@width%"></i></span>
                     <span class="n">@count</span>
                 </div>
             }
         </div>
     </article>
 
-    <!-- Kategori puanları -->
+    <!-- Kategori puanları: konaklama kategorisine göre ortalama puan -->
     <article class="rl-panel">
         <div class="rl-panel-head"><h2>Kategori Puanları</h2><span>5 üzerinden</span></div>
-        <div class="rl-cats">
-            @{
-                var cats = new[] { ("Temizlik", 4.7), ("Konum", 4.9), ("İletişim", 4.6), ("Giriş", 4.4), ("Fiyat/Performans", 4.1) };
-            }
-            @foreach (var (name, score) in cats)
-            {
-                <div class="rl-cat @(score < 4.2 ? "is-low" : "")">
-                    <span>@name</span>
-                    <b>@score.ToString("0.0", tr)</b>
-                    <span class="rl-bar"><i style="width:@((score / 5 * 100).ToString("0", CultureInfo.InvariantCulture))%"></i></span>
-                </div>
-            }
-        </div>
-        <p class="rl-cat-foot">Gelişime en açık alan: <b>Fiyat/Performans</b> (4,1)</p>
+        @if (categoryRatings.Any())
+        {
+            <div class="rl-cats">
+                @foreach (var item in categoryRatings)
+                {
+                    <div class="rl-cat @(item == lowestCategory ? "is-low" : "")">
+                        <span>@item.CategoryName</span>
+                        <b>@item.AverageRating.ToString("0.0", tr)</b>
+                        <span class="rl-bar"><i style="width:@((item.AverageRating / 5 * 100).ToString("0", CultureInfo.InvariantCulture))%"></i></span>
+                    </div>
+                }
+            </div>
+            <p class="rl-cat-foot">En düşük puanlı kategori: <b>@lowestCategory.CategoryName</b> (@lowestCategory.AverageRating.ToString("0.0", tr))</p>
+        }
+        else
+        {
+            <p class="rl-cat-foot">Henüz yayında yorum yok.</p>
+        }
     </article>
 
     <!-- En beğenilen konaklamalar -->
     <article class="rl-panel">
         <div class="rl-panel-head"><h2>En Beğenilen Konaklamalar</h2><span>Ortalama puan</span></div>
-        <ol class="rl-tops">
-            @{
-                var tops = new[]
+        @if (topRatedHouses.Any())
+        {
+            <ol class="rl-tops">
+                @{ var rank = 0; }
+                @foreach (var item in topRatedHouses)
                 {
-                        ("Djurgården Waterside Suite", "Stockholm", 5.0, 14),
-                        ("Hammarby Waterfront Residence", "Stockholm", 4.9, 11),
-                        ("Gamla Stan Heritage Flat", "Stockholm", 4.8, 19),
-                        ("Göteborg Harbour Loft", "Göteborg", 4.7, 8),
-                        ("Malmö Ribersborg Villa", "Malmö", 4.6, 6)
-                        };
-                var rank = 0;
-            }
-            @foreach (var (house, city, avg, count) in tops)
-            {
-                rank++;
-                <li class="rl-top">
-                    <span class="rl-rank">@rank</span>
-                    <div class="rl-top-name"><b title="@house">@house</b><small>@city</small></div>
-                    <div class="rl-top-score">
-                        <b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg>@avg.ToString("0.0", tr)</b>
-                        <small>@count yorum</small>
-                    </div>
-                </li>
-            }
-        </ol>
+                    rank++;
+                    <li class="rl-top">
+                        <span class="rl-rank">@rank</span>
+                        <div class="rl-top-name"><b title="@item.HouseTitle">@item.HouseTitle</b><small>@(item.DistrictName ?? "Bölge yok")</small></div>
+                        <div class="rl-top-score">
+                            <b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg>@item.AverageRating.ToString("0.0", tr)</b>
+                            <small>@item.ReviewCount yorum</small>
+                        </div>
+                    </li>
+                }
+            </ol>
+        }
+        else
+        {
+            <p class="rl-cat-foot">Henüz yayında yorum yok.</p>
+        }
     </article>
 </section>
 
@@ -215,7 +222,7 @@
                     data-tab="@tab"
                     data-rating="@rating"
                     data-date="@item.CreatedDate.ToString("yyyy-MM-ddTHH:mm:ss")"
-                    data-search="@($"{item.Comment} {item.HouseId} {item.AppUserId} {item.ReviewId}")">
+                    data-search="@($"{item.Comment} {item.FirstName} {item.LastName} {item.HouseTitle}")">
 
                     <span class="rl-avatar" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4" /></svg>
@@ -224,8 +231,8 @@
                     <div>
                         <div class="rl-head">
                             <div class="rl-who">
-                                <b>Kullanıcı <code class="rl-id" title="@item.AppUserId">@ShortId(item.AppUserId)</code></b>
-                                <small>Konaklama <code class="rl-id" title="@item.HouseId">@ShortId(item.HouseId)</code></small>
+                                <b>@(item.FirstName == null ? "Silinmiş müşteri" : item.FirstName + " " + item.LastName)</b>
+                                <small>@(item.HouseTitle ?? "Silinmiş konaklama")</small>
                             </div>
                             <div class="rl-side">
                                 <span class="rl-time" title="@item.CreatedDate.ToString("dd.MM.yyyy HH:mm", tr)">@item.CreatedDate.ToString("d MMM yyyy", tr)</span>

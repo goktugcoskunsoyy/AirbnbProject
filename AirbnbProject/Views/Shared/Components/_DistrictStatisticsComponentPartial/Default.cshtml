@@ -1,4 +1,9 @@
-﻿<section class="stats" aria-label="Bölge özeti">
+﻿@{
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    decimal topRevenue = ViewBag.TopDistrictRevenue;
+}
+
+<section class="stats" aria-label="Bölge özeti">
     <article class="stat">
         <div class="stat-top">
             <span class="stat-icon ic-total"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.8-6.5-11A6.5 6.5 0 0112 3.5 6.5 6.5 0 0118.5 10c0 5.2-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg></span>
@@ -20,8 +25,16 @@
             <span class="stat-icon ic-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-5 4 4 7-7M15 9h5v5" /></svg></span>
             <span class="stat-label">En Çok Kazandıran</span>
         </div>
-        <div class="stat-value is-text">—</div>
-        <p class="stat-note">Rezervasyonlar eklenince hesaplanacak</p>
+        @if (topRevenue > 0)
+        {
+            <div class="stat-value is-text">@ViewBag.TopDistrictName</div>
+            <p class="stat-note"><b>@topRevenue.ToString("#,##0", tr) €</b> gelir · iptaller hariç</p>
+        }
+        else
+        {
+            <div class="stat-value is-text">—</div>
+            <p class="stat-note">Henüz gelir yok</p>
+        }
     </article>
     <article class="stat">
         <div class="stat-top">

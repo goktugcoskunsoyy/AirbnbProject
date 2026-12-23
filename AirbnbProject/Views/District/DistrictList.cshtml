@@ -1,17 +1,22 @@
 ﻿@using System.Globalization
 @using AirbnbProject.Dtos.DistrictDtos
-@model List<ResultDistrictDto>
+@model List<ResultDistrictWithStatisticsDto>
 @{
     ViewData["Title"] = "Bölgeler";
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
     // Model null gelirse sayfa patlamasın; önce vitrin sırasına, sonra ada göre sırala
-    var districts = (Model ?? new List<ResultDistrictDto>())
+    var districts = (Model ?? new List<ResultDistrictWithStatisticsDto>())
                     .OrderBy(x => x.SortOrder)
                     .ThenBy(x => x.DistrictName)
                     .ToList();
     var tr = new CultureInfo("tr-TR");
 
+    // Gelir payı paneli: geliri olan bölgeler, en çok kazandıran en üstte
+    var revenueDistricts = districts.Where(x => x.TotalRevenue > 0).OrderByDescending(x => x.TotalRevenue).ToList();
+    var totalRevenue = revenueDistricts.Sum(x => x.TotalRevenue);
+    var maxRevenue = revenueDistricts.Count == 0 ? 0 : revenueDistricts.Max(x => x.TotalRevenue);
+    var top3Revenue = revenueDistricts.Take(3).Sum(x => x.TotalRevenue);
 
     // Harita: enlem ve boylamı girilmiş bölgeler
     const int mapW = 700, mapH = 340, mapPad = 40;
@@ -48,6 +53,9 @@
 
     // SVG koordinatları her zaman noktalı yazılmalı (tr-TR ondalıkta virgül kullanır)
     static string Num(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+
+    // Bir tutarın toplam içindeki yüzdesi (toplam 0 ise 0)
+    static int Percent(decimal part, decimal total) => total == 0 ? 0 : (int)Math.Round(part * 100 / total);
 }
 
 @await Component.InvokeAsync("_DistrictStyleComponentPartial")
@@ -111,11 +119,29 @@
         }
     </article>
     <article class="panel">
-        <div class="panel-head"><h2>Gelir Payı</h2><span>Ödenmiş rezervasyonlar</span></div>
-        <div class="dl-placeholder">
-            <b>Henüz gelir verisi yok</b>
-            Rezervasyonlar eklendiğinde bölgelere göre gelir dağılımı burada görünecek.
-        </div>
+        <div class="panel-head"><h2>Gelir Payı</h2><span>İptaller hariç</span></div>
+        @if (revenueDistricts.Any())
+        {
+            <div class="shares">
+                @foreach (var d in revenueDistricts)
+                {
+                    var color = ColorOf(d.Color);
+                    <div class="share">
+                        <span class="share-name"><i style="background:@color"></i><span>@d.DistrictName</span></span>
+                        <b>@d.TotalRevenue.ToString("#,##0", tr) €<small>%@Percent(d.TotalRevenue, totalRevenue)</small></b>
+                        <span class="bar"><i style="width:@Percent(d.TotalRevenue, maxRevenue)%;background:@color"></i></span>
+                    </div>
+                }
+            </div>
+            <p class="share-foot">Toplam <b>@totalRevenue.ToString("#,##0", tr) €</b> · İlk üç bölge gelirin <b>%@Percent(top3Revenue, totalRevenue)</b>'ini oluşturuyor</p>
+        }
+        else
+        {
+            <div class="dl-placeholder">
+                <b>Henüz gelir verisi yok</b>
+                Rezervasyonlar eklendiğinde bölgelere göre gelir dağılımı burada görünecek.
+            </div>
+        }
     </article>
 </section>
 
@@ -213,12 +239,32 @@
                         </div>
                     </div>
                     <div class="rg-body">
-                        @* Konaklama, Rezervasyon, Gelir ve Puan: House, Reservation ve Review eklenince doldurulacak *@
+                        @* Konaklama, Rezervasyon, Gelir ve Puan: DistrictService evlerden, rezervasyonlardan ve yorumlardan hesaplar *@
                         <div class="rg-metrics">
-                            <div class="rg-metric"><span>Konaklama</span><b><span class="na">—</span></b></div>
-                            <div class="rg-metric"><span>Rezervasyon</span><b><span class="na">—</span></b></div>
-                            <div class="rg-metric"><span>Gelir</span><b><span class="na">—</span></b></div>
-                            <div class="rg-metric"><span>Puan</span><b><span class="na">—</span></b></div>
+                            <div class="rg-metric"><span>Konaklama</span><b>@d.HouseCount</b></div>
+                            <div class="rg-metric"><span>Rezervasyon</span><b>@d.ReservationCount</b></div>
+                            <div class="rg-metric">
+                                <span>Gelir</span>
+                                @if (d.TotalRevenue > 0)
+                                {
+                                    <b>@d.TotalRevenue.ToString("#,##0", tr)<small>€</small></b>
+                                }
+                                else
+                                {
+                                    <b><span class="na">—</span></b>
+                                }
+                            </div>
+                            <div class="rg-metric">
+                                <span>Puan</span>
+                                @if (d.ReviewCount > 0)
+                                {
+                                    <b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg>@d.AverageRating.ToString("0.0", tr)</b>
+                                }
+                                else
+                                {
+                                    <b><span class="na">—</span></b>
+                                }
+                            </div>
                         </div>
                         @if (tags.Any())
                         {
@@ -290,12 +336,39 @@
                                 </div>
                             </td>
                             <td><span class="badge @badgeClass">@badgeText</span></td>
-                            @* Konaklama, Ort. Gecelik, Rezervasyon, Gelir ve Puan: ilgili modüller eklenince doldurulacak *@
-                            <td class="t-center num"><span class="na">—</span></td>
-                            <td class="t-right num"><span class="na">—</span></td>
-                            <td class="t-center num"><span class="na">—</span></td>
-                            <td class="t-right num"><span class="na">—</span></td>
-                            <td><span class="na">—</span></td>
+                            @* Konaklama, Ort. Gecelik, Rezervasyon, Gelir ve Puan: DistrictService hesaplar *@
+                            <td class="t-center num">@d.HouseCount</td>
+                            <td class="t-right num">
+                                @if (d.HouseCount > 0)
+                                {
+                                    @(d.AveragePrice.ToString("#,##0", tr) + " €")
+                                }
+                                else
+                                {
+                                    <span class="na">—</span>
+                                }
+                            </td>
+                            <td class="t-center num">@d.ReservationCount</td>
+                            <td class="t-right num">
+                                @if (d.TotalRevenue > 0)
+                                {
+                                    @(d.TotalRevenue.ToString("#,##0", tr) + " €")
+                                }
+                                else
+                                {
+                                    <span class="na">—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (d.ReviewCount > 0)
+                                {
+                                    <span class="t-rating"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg>@d.AverageRating.ToString("0.0", tr) <small>(@d.ReviewCount)</small></span>
+                                }
+                                else
+                                {
+                                    <span class="na">—</span>
+                                }
+                            </td>
                             <td class="t-right num">@(d.DistanceKm.ToString("0.#", tr)) km</td>
                             <td class="t-center">
                                 @if (d.IsFeatured)

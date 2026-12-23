@@ -18,6 +18,8 @@ namespace AirbnbProject.ViewComponents.ReviewViewComponents
             ViewBag.AverageRating =await _reviewService.GetAverageRatingAsync();
             ViewBag.Last30DaysReviewCount = await _reviewService.GetLast30DaysReviewCountAsync();
             ViewBag.PublishedReviewCount = await _reviewService.GetPublishedReviewCountAsync();
+            ViewBag.HiddenReviewCount = await _reviewService.GetHiddenReviewCountAsync();
+            ViewBag.PositiveRate = await _reviewService.GetPositiveRateAsync();
             return View();
         }
     }

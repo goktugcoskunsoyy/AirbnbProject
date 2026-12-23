@@ -12,6 +12,9 @@ namespace AirbnbProject.Services.Concrete
     public class DistrictService : IDistrictService
     {
         private readonly IMongoCollection<District> _districtCollection;
+        private readonly IMongoCollection<House> _houseCollection;
+        private readonly IMongoCollection<Reservation> _reservationCollection;
+        private readonly IMongoCollection<Review> _reviewCollection;
         private readonly IMapper _mapper;
 
         public DistrictService(IOptions<MongoDbSettings> mongoDbSettings, IMapper mapper)
@@ -19,6 +22,9 @@ namespace AirbnbProject.Services.Concrete
             var mongoClient = new MongoClient(mongoDbSettings.Value.ConnectionString);
             var mongoDatabase = mongoClient.GetDatabase(mongoDbSettings.Value.DatabaseName);
             _districtCollection = mongoDatabase.GetCollection<District>(mongoDbSettings.Value.DistrictCollectionName);
+            _houseCollection = mongoDatabase.GetCollection<House>(mongoDbSettings.Value.HouseCollectionName);
+            _reservationCollection = mongoDatabase.GetCollection<Reservation>(mongoDbSettings.Value.ReservationCollectionName);
+            _reviewCollection = mongoDatabase.GetCollection<Review>(mongoDbSettings.Value.ReviewCollectionName);
             _mapper = mapper;
         }
         public async Task CreateDistrictAsync(CreateDistrictDto createDistrictDto)
@@ -75,6 +81,45 @@ namespace AirbnbProject.Services.Concrete
         {
             var values = await _districtCollection.Find(x => x.IsFeatured == true).ToListAsync();
             return string.Join(", ", values.Select(x => x.DistrictName));
+        }
+
+        public async Task<List<ResultDistrictWithStatisticsDto>> GetAllDistrictsWithStatisticsAsync()
+        {
+            var districts = await _districtCollection.Find(x => true).ToListAsync();
+            var houses = await _houseCollection.Find(x => true).ToListAsync();
+            // İptal edilen rezervasyonlar sayıya ve gelire dahil edilmez
+            var reservations = await _reservationCollection.Find(x => x.ReservationStatus != "Cancelled").ToListAsync();
+            // Sadece yayındaki yorumlar puana dahil edilir
+            var reviews = await _reviewCollection.Find(x => x.IsActive == true && x.Status == "Onaylandı").ToListAsync();
+
+            var values = _mapper.Map<List<ResultDistrictWithStatisticsDto>>(districts);
+
+            foreach (var item in values)
+            {
+                // Bu bölgedeki evler ve Id'leri
+                var districtHouses = houses.Where(x => x.DistrictId == item.DistrictId).ToList();
+                var houseIds = districtHouses.Select(x => x.HouseId).ToList();
+                var activeHouses = districtHouses.Where(x => x.IsActive == true).ToList();
+
+                // Bu evlere ait rezervasyonlar ve yorumlar
+                var districtReservations = reservations.Where(x => houseIds.Contains(x.HouseId)).ToList();
+                var districtReviews = reviews.Where(x => houseIds.Contains(x.HouseId)).ToList();
+
+                item.HouseCount = activeHouses.Count;
+                item.AveragePrice = activeHouses.Count == 0 ? 0 : Math.Round(activeHouses.Average(x => x.PricePerNight), 0);
+                item.ReservationCount = districtReservations.Count;
+                item.TotalRevenue = districtReservations.Sum(x => x.TotalPrice);
+                item.ReviewCount = districtReviews.Count;
+                item.AverageRating = districtReviews.Count == 0 ? 0 : Math.Round(districtReviews.Average(x => x.Rating), 1);
+            }
+
+            return values;
+        }
+
+        public async Task<ResultDistrictWithStatisticsDto> GetTopEarningDistrictAsync()
+        {
+            var values = await GetAllDistrictsWithStatisticsAsync();
+            return values.OrderByDescending(x => x.TotalRevenue).FirstOrDefault();
         }
     }
 }

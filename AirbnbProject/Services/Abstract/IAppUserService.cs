@@ -9,5 +9,6 @@ namespace AirbnbProject.Services.Abstract
         Task CreateAppUserAsync(CreateAppUserDto createAppUserDto);
         Task UpdateAppUserAsync(UpdateAppUserDto updateAppUserDto);
         Task DeleteAppUserAsync(string id);
+        Task<List<ResultAppUserWithStatisticsDto>> GetAllAppUsersWithStatisticsAsync();
     }
 }

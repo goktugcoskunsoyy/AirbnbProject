@@ -408,6 +408,19 @@
             white-space: nowrap
         }
 
+        .rg-metric b small {
+            font-family: var(--font-body);
+            font-weight: 600;
+            font-size: 11px;
+            color: var(--muted)
+        }
+
+        .rg-metric b svg {
+            width: 13px;
+            height: 13px;
+            color: var(--accent)
+        }
+
         .rg-metric .na {
             color: #B4BAC3
         }
@@ -522,6 +535,26 @@
     .table .na {
         color: #9CA3AF
     }
+
+    /* Tablodaki puan: yıldız + puan + (yorum sayısı) */
+    .t-rating {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-weight: 600;
+        white-space: nowrap
+    }
+
+        .t-rating svg {
+            width: 13px;
+            height: 13px;
+            color: var(--accent)
+        }
+
+        .t-rating small {
+            font-weight: 500;
+            color: var(--muted)
+        }
 
     .feat-dot {
         display: inline-flex;

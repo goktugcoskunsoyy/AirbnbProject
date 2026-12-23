@@ -1,4 +1,6 @@
 ﻿@using AirbnbProject.Dtos.ReviewDtos
+@using AirbnbProject.Dtos.HouseDtos
+@using AirbnbProject.Dtos.AppUserDtos
 @model CreateReviewDto
 @{
     ViewData["Title"] = "Yeni Değerlendirme";
@@ -11,6 +13,9 @@
     var status = string.IsNullOrWhiteSpace(Model?.Status) ? "Onaylandı" : Model.Status;
 
     var statuses = new[] { "Onaylandı", "Beklemede", "Reddedildi" };
+
+    var houses = ViewBag.Houses as List<ResultHouseDto> ?? new List<ResultHouseDto>();
+    var users = ViewBag.AppUsers as List<ResultAppUserDto> ?? new List<ResultAppUserDto>();
 }
 
 <style>
@@ -330,19 +335,29 @@
 
             <div class="rc-grid">
 
-                <!-- Konaklama Id -->
+                <!-- Konaklama -->
                 <div class="rc-field">
-                    <label asp-for="HouseId">Konaklama Id <span class="rc-req">*</span></label>
-                    <input asp-for="HouseId" class="rc-input is-id" required autocomplete="off" spellcheck="false"
-                           placeholder="Örn. 665f1c2a9b3e4d0012ab34cd" />
+                    <label asp-for="HouseId">Konaklama <span class="rc-req">*</span></label>
+                    <select asp-for="HouseId" class="rc-select" required>
+                        <option value="">Konaklama seçin</option>
+                        @foreach (var item in houses)
+                        {
+                            <option value="@item.HouseId">@item.Title</option>
+                        }
+                    </select>
                     <span asp-validation-for="HouseId"></span>
                 </div>
 
-                <!-- Kullanıcı Id -->
+                <!-- Müşteri -->
                 <div class="rc-field">
-                    <label asp-for="AppUserId">Kullanıcı Id <span class="rc-req">*</span></label>
-                    <input asp-for="AppUserId" class="rc-input is-id" required autocomplete="off" spellcheck="false"
-                           placeholder="Örn. 665f1d7e9b3e4d0012ab35ef" />
+                    <label asp-for="AppUserId">Müşteri <span class="rc-req">*</span></label>
+                    <select asp-for="AppUserId" class="rc-select" required>
+                        <option value="">Müşteri seçin</option>
+                        @foreach (var item in users)
+                        {
+                            <option value="@item.AppUserId">@item.FirstName @item.LastName</option>
+                        }
+                    </select>
                     <span asp-validation-for="AppUserId"></span>
                 </div>
 

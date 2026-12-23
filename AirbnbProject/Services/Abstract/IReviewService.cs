@@ -15,5 +15,9 @@ namespace AirbnbProject.Services.Abstract
         Task<long> GetTotalReviewCountAsync();
         Task<long> GetLast30DaysReviewCountAsync();
         Task<List<ResultReviewWithAppUsersDto>> GetAllReviewsWithAppUsersAsync();
+        Task<long> GetHiddenReviewCountAsync();
+        Task<int> GetPositiveRateAsync();
+        Task<List<ResultTopRatedHouseDto>> GetTopRatedHousesAsync();
+        Task<List<ResultCategoryRatingDto>> GetCategoryRatingsAsync();
     }
 }

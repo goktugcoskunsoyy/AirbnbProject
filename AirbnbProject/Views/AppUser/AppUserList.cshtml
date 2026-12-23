@@ -1,12 +1,13 @@
 ﻿@using AirbnbProject.Dtos.AppUserDtos
-@model List<ResultAppUserDto>
+@model List<ResultAppUserWithStatisticsDto>
 @{
     ViewData["Title"] = "Kullanıcı Listesi";
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
     // Model null gelirse sayfa patlamasın; en son kayıt olan kullanıcı en üstte listelenir
-    var users = (Model ?? new List<ResultAppUserDto>()).OrderByDescending(x => x.CreatedDate).ToList();
+    var users = (Model ?? new List<ResultAppUserWithStatisticsDto>()).OrderByDescending(x => x.CreatedDate).ToList();
     var activeCount = users.Count(x => x.IsActive);
+    var vipCount = users.Count(x => x.Segment == "VIP");
 
     var tr = new System.Globalization.CultureInfo("tr-TR");
     var rowNo = 0;
@@ -24,7 +25,19 @@
                    (Genel .card, .btn, .table, .badge vb. layout CSS'inden gelir)
                    ===================================================================== */
     .ul-table {
-        min-width: 960px
+        min-width: 1240px
+    }
+
+    .ul-money {
+        font-weight: 600;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums
+    }
+
+    /* VIP segment rozeti */
+    .badge.b-vip {
+        background: var(--accent-soft);
+        color: var(--accent-dark)
     }
 
         .ul-table .c-no {
@@ -292,9 +305,9 @@
         <div class="ul-tools">
             <label class="ul-search">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></svg>
-                <input type="search" id="userSearch" placeholder="Ad, e-posta, telefon veya ülke ara…" aria-label="Ad, e-posta, telefon veya ülke ara" autocomplete="off" />
+                <input type="search" id="userSearch" placeholder="Ad, e-posta, telefon, ülke veya segment ara…" aria-label="Ad, e-posta, telefon, ülke veya segment ara" autocomplete="off" />
             </label>
-            <span class="ul-stats"><b>@activeCount</b> aktif</span>
+            <span class="ul-stats"><b>@activeCount</b> aktif · <b>@vipCount</b> VIP</span>
         </div>
     }
 
@@ -307,6 +320,10 @@
                     <th scope="col">Telefon</th>
                     <th scope="col">Ülke</th>
                     <th scope="col">Kayıt tarihi</th>
+                    <th scope="col" class="t-center">Rezervasyon</th>
+                    <th scope="col" class="t-right">Toplam harcama</th>
+                    <th scope="col">Son konaklama</th>
+                    <th scope="col">Segment</th>
                     <th scope="col">Durum</th>
                     <th scope="col" class="t-right">İşlemler</th>
                 </tr>
@@ -315,7 +332,7 @@
                 @if (!users.Any())
                 {
                     <tr>
-                        <td class="ul-empty" colspan="7">
+                        <td class="ul-empty" colspan="11">
                             Henüz kullanıcı eklenmemiş. <a asp-action="CreateAppUser">İlk kullanıcıyı ekleyin</a>.
                         </td>
                     </tr>
@@ -326,7 +343,7 @@
                     {
                         rowNo++;
                         var fullName = $"{item.FirstName} {item.LastName}".Trim();
-                        <tr data-search="@($"{fullName} {item.Email} {item.PhoneNumber} {item.Country}")">
+                        <tr data-search="@($"{fullName} {item.Email} {item.PhoneNumber} {item.Country} {item.Segment}")">
                             <td class="c-no">@rowNo</td>
                             <td class="c-user" data-label="Kullanıcı">
                                 <div class="ul-user">
@@ -351,6 +368,27 @@
                             </td>
                             <td class="c-date" data-label="Kayıt tarihi">
                                 <span class="ul-date">@item.CreatedDate.ToLocalTime().ToString("d MMM yyyy", tr)</span>
+                            </td>
+                            <td class="c-res t-center" data-label="Rezervasyon">@item.ReservationCount</td>
+                            <td class="c-spent t-right" data-label="Toplam harcama">
+                                <span class="ul-money">@item.TotalSpent.ToString("#,##0", tr) €</span>
+                            </td>
+                            <td class="c-last" data-label="Son konaklama">
+                                <span class="ul-date">@(item.LastStayDate == null ? "—" : item.LastStayDate.Value.ToString("d MMM yyyy", tr))</span>
+                            </td>
+                            <td class="c-seg" data-label="Segment">
+                                @if (item.Segment == "VIP")
+                                {
+                                    <span class="badge b-vip">VIP</span>
+                                }
+                                else if (item.Segment == "Düzenli")
+                                {
+                                    <span class="badge b-ok">Düzenli</span>
+                                }
+                                else
+                                {
+                                    <span class="badge b-done">Yeni</span>
+                                }
                             </td>
                             <td class="c-status" data-label="Durum">
                                 @if (item.IsActive)
@@ -377,7 +415,7 @@
                         </tr>
                     }
                     <tr id="noMatchRow" hidden>
-                        <td class="ul-empty" colspan="7">Aramanızla eşleşen kullanıcı bulunamadı.</td>
+                        <td class="ul-empty" colspan="11">Aramanızla eşleşen kullanıcı bulunamadı.</td>
                     </tr>
                 }
             </tbody>

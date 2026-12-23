@@ -14,5 +14,7 @@ namespace AirbnbProject.Services.Abstract
         Task<long> GetPassiveDistrictCountAsync();
         Task<long> GetFeaturedDistrictCountAsync();
         Task<string> GetFeaturedDistrictNamesAsync();
+        Task<List<ResultDistrictWithStatisticsDto>> GetAllDistrictsWithStatisticsAsync();
+        Task<ResultDistrictWithStatisticsDto> GetTopEarningDistrictAsync();
     }
 }

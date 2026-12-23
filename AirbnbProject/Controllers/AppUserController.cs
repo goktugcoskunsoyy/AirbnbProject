@@ -27,7 +27,7 @@ namespace AirbnbProject.Controllers
 
         public async Task<IActionResult> AppUserList()
         {
-            var values = await _appUserService.GetAllAppUserAsync();
+            var values = await _appUserService.GetAllAppUsersWithStatisticsAsync();
             return View(values);
         }
 

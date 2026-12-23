@@ -28,7 +28,7 @@ namespace AirbnbProject.Controllers
 
         public async Task<IActionResult> DistrictList()
         {
-            var values = await _districtService.GetAllDistrictsAsync();
+            var values = await _districtService.GetAllDistrictsWithStatisticsAsync();
             return View(values);
         }
 
