@@ -10,5 +10,12 @@ namespace AirbnbProject.Services.Abstract
         Task<string> UpdateReservationAsync(UpdateReservationDto updateReservationDto);
         Task DeleteReservationAsync(string id);
         Task<List<ResultReservationWithHouseAppUserDto>> GetAllReservationWithHouseAppUserAsync();
+        Task<List<ResultReservationWithHouseAppUserDto>> GetTodayCheckInsAsync();
+        Task<List<ResultReservationWithHouseAppUserDto>> GetTodayCheckOutAsync();
+        Task<List<ResultReservationWithHouseAppUserDto>> GetStayingTonightAsync();
+        Task<List<ResultReservationWithHouseAppUserDto>> GetUpcomingCheckInAsync();
+        Task<List<ResultReservationWithHouseAppUserDto>> GetReservationsByMonthAsync(int year, int month);
+
+
     }
 }

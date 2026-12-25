@@ -76,5 +76,21 @@ namespace AirbnbProject.Controllers
             }
             return RedirectToAction("ReservationList");
         }
+
+        [HttpGet]
+        public async Task<IActionResult> ReservationCalendar(int? year, int? month)
+        {
+            var selectedYear = year ?? DateTime.Today.Year;
+            var selectedMonth = month ?? DateTime.Today.Month;
+            ViewBag.TodayCheckIns = await _reservationService.GetTodayCheckInsAsync();
+            ViewBag.TodayCheckOuts = await _reservationService.GetTodayCheckOutAsync();
+            ViewBag.StayingTonight = await _reservationService.GetStayingTonightAsync();
+            ViewBag.UpcomingCheckIns = await _reservationService.GetUpcomingCheckInAsync();
+            ViewBag.Year = selectedYear;
+            ViewBag.Month = selectedMonth;
+            ViewBag.MonthReservations = await _reservationService.GetReservationsByMonthAsync(selectedYear, selectedMonth);
+            return View();
+        }
+
     }
 }

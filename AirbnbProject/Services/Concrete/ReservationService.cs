@@ -80,6 +80,30 @@ namespace AirbnbProject.Services.Concrete
             return _mapper.Map<GetByIdReservationDto>(value);
         }
 
+        public async Task<List<ResultReservationWithHouseAppUserDto>> GetStayingTonightAsync()
+        {
+            var values = await GetAllReservationWithHouseAppUserAsync();
+            return values.Where(x => x.ReservationStatus != "Cancelled" && x.CheckInDate <= DateTime.Today && x.CheckOutDate > DateTime.Today).ToList();
+        }
+
+        public async Task<List<ResultReservationWithHouseAppUserDto>> GetTodayCheckInsAsync()
+        {
+            var values = await GetAllReservationWithHouseAppUserAsync();
+            return values.Where(x => x.ReservationStatus != "Cancelled" && x.CheckInDate == DateTime.Today).ToList();
+        }
+
+        public async Task<List<ResultReservationWithHouseAppUserDto>> GetTodayCheckOutAsync()
+        {
+            var values = await GetAllReservationWithHouseAppUserAsync();
+            return values.Where(x => x.ReservationStatus != "Cancelled" && x.CheckOutDate == DateTime.Today).ToList();
+        }
+
+        public async Task<List<ResultReservationWithHouseAppUserDto>> GetUpcomingCheckInAsync()
+        {
+            var values = await GetAllReservationWithHouseAppUserAsync();
+            return values.Where(x => x.ReservationStatus != "Cancelled" && x.CheckInDate > DateTime.Today && x.CheckInDate <= DateTime.Today.AddDays(7)).ToList();
+        }
+
         public async Task<string> UpdateReservationAsync(UpdateReservationDto updateReservationDto)
         {
             var reservation = _mapper.Map<Reservation>(updateReservationDto);
@@ -104,6 +128,14 @@ namespace AirbnbProject.Services.Concrete
             // Kayıt
             await _reservationCollection.ReplaceOneAsync(x => x.ReservationId == reservation.ReservationId, reservation);
             return "";
+        }
+        public async Task<List<ResultReservationWithHouseAppUserDto>> GetReservationsByMonthAsync(int year, int month)
+        {
+            var monthStart = new DateTime(year, month, 1);
+            var monthEnd = monthStart.AddMonths(1);
+
+            var values = await GetAllReservationWithHouseAppUserAsync();
+            return values.Where(x => x.ReservationStatus != "Cancelled" && x.CheckInDate < monthEnd && x.CheckOutDate >= monthStart).ToList();
         }
     }
 }
